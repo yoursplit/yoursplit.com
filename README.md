@@ -74,12 +74,22 @@ They need this in the repository settings:
 | `NEON_API_KEY` | Secret | A Neon API key for the project. |
 | `NEON_PROJECT_ID` | Variable | The Neon project. |
 | `DATABASE_URL` | Secret of the `production` environment | The production database, for migrations. Limit that environment to `main`, so a pull request cannot read it. |
-| `BETTER_AUTH_SECRET` | Secret of the `preview` environment | A random string for previews, different from production's. |
-| `OAUTH_PROXY_SECRET` | Secret of the `preview` environment | The same value as `OAUTH_PROXY_SECRET` on the production Worker. |
-| `GOOGLE_CLIENT_ID` | Variable | The Google OAuth client ID, which a preview needs to start a sign-in. |
 
 In production the Worker reads the same five variables as `.env`, plus `OAUTH_PROXY_SECRET`. They are set once on the Worker as secrets, not in the repository:
 
 ```sh
 npx cf workers secrets update ORIGIN --worker yoursplit --text "https://yoursplit.com"
 ```
+
+A preview does not inherit them. The workflow gives each preview its own `DATABASE_URL` and `ORIGIN`; the rest are the Worker's [Previews Base](https://developers.cloudflare.com/workers/previews/configuration/#secrets) secrets, which every new preview starts with:
+
+```sh
+npx wrangler preview base-config secret put BETTER_AUTH_SECRET --worker-name yoursplit
+```
+
+| Previews Base secret | Value |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | A random string, different from production's. |
+| `OAUTH_PROXY_SECRET` | The same value as on production. |
+| `GOOGLE_CLIENT_ID` | The same value as on production. A preview needs it to start a sign-in. |
+| `GOOGLE_CLIENT_SECRET` | Any placeholder. Production holds the real one and talks to Google. |

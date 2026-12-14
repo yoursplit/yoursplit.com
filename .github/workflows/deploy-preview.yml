@@ -67,20 +67,13 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.database.outputs.db_url }}
 
-      # The preview's secrets. JSON, so nothing in a value is expanded. Sign-in goes through
-      # production, which holds the Google secret: a preview only needs the client ID to start.
+      # The two secrets that differ per pull request. JSON, so nothing in a value is expanded.
+      # The ones every preview shares are set once on the Worker, as its Previews Base secrets.
       - run: >
-          jq -n '{DATABASE_URL: env.DATABASE_URL, ORIGIN: env.PREVIEW_URL,
-          BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET, OAUTH_PROXY_SECRET: env.OAUTH_PROXY_SECRET,
-          GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: "held by production"}'
+          jq -n '{DATABASE_URL: env.DATABASE_URL, ORIGIN: env.PREVIEW_URL}'
           > "$RUNNER_TEMP/secrets.json"
         env:
           DATABASE_URL: ${{ steps.database.outputs.db_url }}
-          # The preview environment's own secret, not production's.
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          # The same value as on the production Worker.
-          OAUTH_PROXY_SECRET: ${{ secrets.OAUTH_PROXY_SECRET }}
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
 
       - run: npx cf previews deploy --preview-name "$PREVIEW_NAME" --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
