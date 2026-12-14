@@ -99,6 +99,8 @@
 	--elevation-primary:
 		inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 0 1px #171717, 0 1px 2px rgb(0 0 0 / 20%),
 		0 4px 8px -2px rgb(0 0 0 / 12%);
+	/* Today's session dial: one disc with one long, soft shadow. */
+	--elevation-dial: 0 0 0 1px rgb(0 0 0 / 5%), 0 24px 48px -16px rgb(0 0 0 / 14%);
 }
 
 .dark {
@@ -163,6 +165,8 @@
 	--elevation-overlay:
 		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 48px -12px rgb(0 0 0 / 70%);
 	--elevation-primary: inset 0 -1px 0 rgb(0 0 0 / 14%), 0 0 0 1px #ededed;
+	--elevation-dial:
+		0 0 0 1px rgb(255 255 255 / 9%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 48px -16px rgb(0 0 0 / 80%);
 }
 
 /*
@@ -260,6 +264,7 @@
 	--shadow-card: var(--elevation-card);
 	--shadow-overlay: var(--elevation-overlay);
 	--shadow-primary: var(--elevation-primary);
+	--shadow-dial: var(--elevation-dial);
 	--radius-card: 1.75rem;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

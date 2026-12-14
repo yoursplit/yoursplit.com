@@ -1,0 +1,382 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { draw, fly } from 'svelte/transition';
+	import { quintOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { goto } from '$app/navigation';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+	import { getToday } from '#lib/splits.remote.ts';
+	import { WEEKDAYS, todayIndex } from '#lib/split.ts';
+	import { Workout, clock } from '#lib/workout.svelte.ts';
+	import DialNumber from '#lib/components/dial-number.svelte';
+	import Tick from '#lib/components/tick.svelte';
+	import WorkoutLifts from '#lib/components/workout-lifts.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+
+	const split = $derived(await getToday());
+
+	// As on Today: the day and the progress live on the device, so the server renders an empty frame
+	// and the workout appears once mounted, never in a wrong state.
+	let mounted = $state(false);
+	const index = $derived(todayIndex());
+	const day = $derived(mounted && split ? split.days[index] : null);
+	const workout = $derived(split && day?.exercises.length ? new Workout(split.id, day.exercises) : null);
+
+	let now = $state(Date.now());
+	let wind = $state(false);
+	let bump = $state(false);
+	let sheet = $state(false);
+	let sheetContent = $state<HTMLElement | null>(null);
+	let ring = $state<HTMLElement>();
+	let lock: WakeLockSentinel | undefined;
+
+	onMount(() => {
+		mounted = true;
+		// nothing to do today (no split, or a rest day): back to Today
+		if (!workout) return void goto('/today', { replace: true });
+		workout.start();
+		keepAwake();
+		const timer = setInterval(tick, 250);
+		return () => {
+			clearInterval(timer);
+			lock?.release();
+		};
+	});
+
+	/** The screen stays on while a workout is open, where the browser allows it. */
+	async function keepAwake() {
+		if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+		lock = await navigator.wakeLock.request('screen').catch(() => undefined);
+	}
+
+	function tick() {
+		now = Date.now();
+		const rest = workout?.progress?.rest;
+		if (!workout || !rest || now < rest.ends) return;
+		workout.endRest();
+		// the rest ran out while you watched (not while the phone slept): one short cue
+		if (now - rest.ends < 2000) {
+			buzz([30, 50, 30]);
+			pop(1.05);
+		}
+	}
+
+	function buzz(pattern: number | number[]) {
+		navigator.vibrate?.(pattern);
+	}
+
+	/** The dial settles once: a new set is up, or the workout is over. */
+	function pop(from: number) {
+		if (prefersReducedMotion.current) return;
+		ring?.animate([{ scale: from }, { scale: 1 }], { duration: 400, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+	}
+
+	function afterSet(added: boolean) {
+		if (!added || !workout) return;
+		if (workout.allDone) {
+			buzz([20, 40, 20, 40, 60]);
+			pop(0.94);
+			return;
+		}
+		buzz(8);
+		// a new rest winds the ring up quickly, then it drains a second per second
+		wind = true;
+		setTimeout(() => (wind = false), 420);
+	}
+
+	function addRest() {
+		workout?.addRest(15);
+		bump = true;
+		setTimeout(() => (bump = false), 450);
+	}
+
+	function skip() {
+		workout?.endRest();
+		pop(1.05);
+	}
+
+	function finish() {
+		workout?.finish();
+		goto('/today');
+	}
+
+	/** Opacity, a little scale, a little rise and blur: how things swap in place on this screen. */
+	function morph(_: Element, { y = 0, scale = 1, blur = 0, duration = 200 }) {
+		return {
+			duration: prefersReducedMotion.current ? 0 : duration,
+			easing: quintOut,
+			css: (t: number) =>
+				`opacity: ${t}; transform: translateY(${(1 - t) * y}px) scale(${scale + (1 - scale) * t}); filter: blur(${(1 - t) * blur}px)`
+		};
+	}
+
+	const progress = $derived(workout?.progress);
+	const over = $derived(!!workout && (workout.allDone || workout.finished));
+	const lift = $derived(workout?.exercises[workout.current]);
+	const upNext = $derived(workout && workout.next >= 0 ? workout.exercises[workout.next] : null);
+	const mode = $derived(over ? 'done' : progress?.rest ? 'rest' : 'set');
+	const left = $derived(progress?.rest ? Math.max(0, Math.ceil((progress.rest.ends - now) / 1000)) : 0);
+	const fraction = $derived(
+		mode === 'done' ? 1 : progress?.rest ? (wind ? 1 : Math.min(1, left / progress.rest.total)) : 0
+	);
+	const elapsed = $derived(progress ? clock(Math.max(0, (progress.finished ?? now) - progress.started) / 1000) : '0:00');
+	const title = $derived(day?.title || WEEKDAYS[index]);
+	// whole minutes, so the summary below changes once a minute rather than with every tick
+	const minutes = $derived(progress ? Math.max(1, Math.round(((progress.finished ?? now) - progress.started) / 60000)) : 0);
+	const summary = $derived(
+		workout
+			? [
+					{ label: 'sets', value: workout.doneSets },
+					{ label: 'lifts', value: workout.exercises.filter((exercise) => workout.doneOf(exercise) === exercise.sets).length },
+					{ label: 'min', value: minutes }
+				]
+			: []
+	);
+	const C = 2 * Math.PI * 150;
+
+	/** Counts up from zero once, the finish summary's way. */
+	function countUp(to: number, delay: number) {
+		return (node: HTMLElement) => {
+			const start = performance.now() + delay;
+			let frame = requestAnimationFrame(function step(time) {
+				const p = prefersReducedMotion.current ? 1 : Math.min(1, Math.max(0, (time - start) / 600));
+				node.textContent = String(Math.round(to * (1 - (1 - p) ** 4)));
+				if (p < 1) frame = requestAnimationFrame(step);
+			});
+			return () => cancelAnimationFrame(frame);
+		};
+	}
+</script>
+
+<svelte:head>
+	<title>Workout · YourSplit</title>
+</svelte:head>
+
+<svelte:document onvisibilitychange={keepAwake} />
+
+<main
+	class="mx-auto grid max-w-316 grid-cols-[minmax(0,1fr)] px-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[420px_400px] lg:content-center lg:justify-center lg:gap-x-30 lg:gap-y-10 lg:px-8 lg:pb-14"
+>
+	{#if workout && progress && lift}
+		<!-- the stage: on a phone one full-height column, on a desktop its parts sit in main's grid -->
+		<div
+			class="flex min-h-dvh animate-in flex-col items-center pt-[max(4px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] duration-240 ease-out fade-in-0 slide-in-from-bottom-1.5 md:max-lg:min-h-[calc(100dvh-4rem)] lg:contents"
+		>
+			<div class="flex h-14 items-center gap-3 self-stretch lg:hidden">
+				<!-- the only way out while lifting; the workout keeps running on Today -->
+				<Button href="/today" variant="ghost" size="icon" class="-ml-3 size-11 text-muted-foreground" aria-label="Back to today">
+					<ChevronDownIcon class="size-[22px]" />
+				</Button>
+				<div class="flex flex-1 gap-1.5" aria-hidden="true">
+					{#each workout.exercises as exercise (exercise.id)}
+						<span class="flex gap-0.5" style:flex="{exercise.sets} 1 0">
+							{#each { length: exercise.sets }, k}
+								<i
+									class="relative h-1 flex-1 overflow-hidden rounded-[2px] bg-foreground/14 after:absolute after:inset-0 after:origin-left after:scale-x-0 after:bg-foreground after:transition-transform after:duration-300 after:ease-out data-done:after:scale-x-100"
+									data-done={k < workout.doneOf(exercise) || undefined}
+								></i>
+							{/each}
+						</span>
+					{/each}
+				</div>
+				<span class="font-mono text-xs leading-none text-muted-foreground tabular-nums">{elapsed}</span>
+			</div>
+
+			<div class="flex flex-1 flex-col items-center justify-center gap-7 self-stretch lg:contents">
+				<div class="grid justify-items-center gap-3.5 text-center lg:col-start-1">
+					<h1 class="grid text-xl leading-tight font-semibold tracking-[-0.03em] lg:text-[32px] lg:leading-[1.1] lg:tracking-[-0.045em]">
+						{#key mode === 'done' ? 'done' : lift.id}
+							<span class="col-start-1 row-start-1" in:morph={{ y: 6, blur: 2, duration: 150 }} out:morph={{ y: -6, blur: 2, duration: 150 }}>
+								{mode === 'done' ? title : lift.name}
+							</span>
+						{/key}
+					</h1>
+					{#if mode !== 'done'}
+						{@const done = workout.doneOf(lift)}
+						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {lift.reps} reps each">
+							{#each { length: lift.sets }, k}
+								<button
+									type="button"
+									class="relative grid h-6 w-8 touch-manipulation place-items-center after:absolute after:inset-x-0 after:-inset-y-2.5"
+									aria-label="Set {k + 1}"
+									aria-pressed={k < done}
+									onclick={() => afterSet(workout.mark(workout.current, k))}
+								>
+									<Tick checked={k < done} />
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
+				<div
+					bind:this={ring}
+					class="relative grid aspect-square w-[min(100vw-3rem,342px)] place-items-center lg:col-start-1 lg:w-105"
+					role="timer"
+					aria-label={mode === 'rest' ? `Rest, ${clock(left)} left` : mode === 'set' ? `Set ${workout.doneOf(lift) + 1} of ${lift.sets}` : 'Workout finished'}
+				>
+					<svg viewBox="0 0 320 320" class="absolute inset-0 size-full -rotate-90 overflow-visible" aria-hidden="true">
+						<circle class="track" cx="160" cy="160" r="150" />
+						<circle
+							class="arc"
+							data-fast={wind || mode !== 'rest' || undefined}
+							data-full={fraction >= 0.985 || undefined}
+							cx="160"
+							cy="160"
+							r="150"
+							stroke-dasharray={C}
+							stroke-dashoffset={C * (1 - fraction)}
+						/>
+					</svg>
+					<div class="absolute inset-[8.75%] flex flex-col items-center justify-center gap-3 rounded-full bg-card shadow-floating">
+						<div class="grid h-[1em] place-items-center text-8xl *:col-start-1 *:row-start-1 lg:text-[128px]">
+							{#key mode}
+								<span class="grid place-items-center" in:morph={{ scale: 0.9, blur: 6, duration: 250 }} out:morph={{ scale: 0.9, blur: 6, duration: 120 }}>
+									{#if mode === 'rest'}
+										<DialNumber value={clock(left)} instant={!bump} />
+									{:else if mode === 'set'}
+										<DialNumber value={workout.doneOf(lift) + 1} unit="of {lift.sets}" />
+									{:else}
+										<svg class="size-[1.1em]" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M22 50l18 18 34-40" in:draw={{ duration: prefersReducedMotion.current ? 0 : 300, delay: 100 }} />
+										</svg>
+									{/if}
+								</span>
+							{/key}
+						</div>
+						{#if upNext && mode !== 'done'}
+							<!-- what comes next: the reps, and the lift too when the next set is another lift's -->
+							<span class="grid max-w-[78%] *:col-start-1 *:row-start-1">
+								{#key `${mode}-${upNext.id}`}
+									<span
+										class="inline-flex h-11 min-w-0 items-center gap-1.5 justify-self-center rounded-full bg-muted px-4.5 text-xl leading-none font-semibold tracking-[-0.03em]"
+										in:morph={{ y: 6, blur: 2, duration: 150 }}
+										out:morph={{ y: -6, blur: 2, duration: 150 }}
+									>
+										{#if upNext.id !== lift.id}
+											<span class="truncate text-muted-foreground">{upNext.name}</span>
+										{/if}
+										<span class="shrink-0 whitespace-nowrap">× {upNext.reps}</span>
+									</span>
+								{/key}
+							</span>
+						{/if}
+					</div>
+				</div>
+
+				{#if mode === 'done'}
+					<dl class="flex gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
+						{#each summary as stat, i (stat.label)}
+							<div class="grid justify-items-center gap-2">
+								<dt class="row-start-2 font-mono text-xs leading-none text-muted-foreground">{stat.label}</dt>
+								<dd class="row-start-1 text-[clamp(32px,3.4vw,40px)] leading-none font-semibold tracking-[-0.05em] tabular-nums" {@attach countUp(stat.value, 200 + i * 80)}>0</dd>
+							</div>
+						{/each}
+					</dl>
+				{/if}
+			</div>
+
+			<div class="flex w-[min(100%,480px)] gap-2 lg:col-start-1 lg:w-105">
+				{#if mode !== 'done'}
+					<Button variant="secondary" size="xl" class="w-16 shrink-0 px-0 lg:hidden" aria-label="All lifts" onclick={() => (sheet = true)}>
+						<ListChecksIcon />
+					</Button>
+				{/if}
+				<div class="grid min-w-0 flex-1 *:col-start-1 *:row-start-1">
+					{#key mode}
+						<div class="flex gap-2" in:morph={{ scale: 0.96, blur: 4, duration: 200 }} out:morph={{ scale: 0.96, blur: 4, duration: 100 }}>
+							{#if mode === 'set'}
+								<Button size="xl" class="flex-1" onclick={() => afterSet(workout.tick())}>Done</Button>
+							{:else if mode === 'rest'}
+								<Button variant="secondary" size="xl" class="w-30 shrink-0 px-0" onclick={addRest}>+15s</Button>
+								<Button size="xl" class="flex-1" onclick={skip}>Skip</Button>
+							{:else}
+								<Button size="xl" class="flex-1" onclick={finish}>Finish</Button>
+							{/if}
+						</div>
+					{/key}
+				</div>
+			</div>
+		</div>
+
+		<!-- desktop: every lift beside the dial, hanging from its top -->
+		<aside
+			class="hidden animate-in flex-col self-start rounded-card bg-card px-3 pt-2 pb-3 shadow-card duration-240 ease-out fade-in-0 slide-in-from-bottom-1.5 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:flex"
+			aria-label="All lifts"
+		>
+			<header class="flex items-baseline justify-between gap-3 px-3 pt-3.5 pb-4">
+				<h2 class="truncate text-xl leading-tight font-semibold tracking-[-0.03em]">{title}</h2>
+				<span class="font-mono text-xs leading-none text-muted-foreground tabular-nums">{elapsed}</span>
+			</header>
+			<WorkoutLifts {workout} lined />
+			{#if !over}
+				<div class="relative mt-3 pt-3 before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border">
+					<Button variant="secondary" class="w-full" onclick={() => workout.finish()}>Finish early</Button>
+				</div>
+			{/if}
+		</aside>
+
+		<Sheet.Root bind:open={sheet}>
+			<!-- the sheet itself takes focus, not its first row -->
+			<Sheet.Content
+				bind:ref={sheetContent}
+				side="bottom"
+				showCloseButton={false}
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					sheetContent?.focus();
+				}}
+			>
+				<Sheet.Title class="px-0.5">{title}</Sheet.Title>
+				<WorkoutLifts {workout} onpick={() => (sheet = false)} />
+				<Button
+					variant="secondary"
+					size="lg"
+					class="mt-2"
+					onclick={() => {
+						sheet = false;
+						workout.finish();
+					}}
+				>
+					Finish early
+				</Button>
+			</Sheet.Content>
+		</Sheet.Root>
+	{/if}
+</main>
+
+<style>
+	circle {
+		fill: none;
+		stroke-width: 12;
+	}
+	.track {
+		stroke: var(--accent);
+	}
+	/* on a larger screen the empty track is already the week's light ramp */
+	@media (width >= 45rem) {
+		.track {
+			stroke: color-mix(in oklab, var(--ramp-mid) 40%, transparent);
+		}
+	}
+	.arc {
+		stroke: var(--brand);
+		stroke-linecap: round;
+		transition: stroke-dashoffset 1s linear;
+	}
+	.arc[data-fast] {
+		transition: stroke-dashoffset 420ms var(--ease-out);
+	}
+	/* a full circle has no ends: round caps would overlap into a notch at twelve */
+	.arc[data-full] {
+		stroke-linecap: butt;
+		stroke-dasharray: none;
+	}
+	@media (width >= 62.5rem) {
+		.arc {
+			filter: drop-shadow(0 0 6px color-mix(in oklab, var(--brand) 30%, transparent));
+		}
+	}
+</style>
