@@ -6,6 +6,7 @@
 	import { blur } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { toast } from 'svelte-sonner';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import LinkIcon from '@lucide/svelte/icons/link-2';
 	import { Button, type ButtonSize, type ButtonVariant } from '#lib/components/ui/button/index.ts';
@@ -31,7 +32,12 @@
 	let timer: ReturnType<typeof setTimeout>;
 
 	async function copy() {
-		await navigator.clipboard.writeText(url);
+		try {
+			await navigator.clipboard.writeText(url);
+		} catch {
+			toast.error("Couldn't copy");
+			return;
+		}
 		copied = true;
 		clearTimeout(timer);
 		timer = setTimeout(() => (copied = false), 2000);

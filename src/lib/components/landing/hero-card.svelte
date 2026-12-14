@@ -107,8 +107,9 @@
 
 	<footer class="flex items-center justify-between pt-3 pl-3">
 		<CopyButton url={new URL(path, page.url.origin).href} />
-		<Button href="/browse" variant="quiet" aria-label="Browse splits">
+		<Button href="/browse" variant="quiet">
 			{#if more}{more} more{/if}
+			<span class="sr-only">Browse splits</span>
 			<ArrowRightIcon />
 		</Button>
 	</footer>

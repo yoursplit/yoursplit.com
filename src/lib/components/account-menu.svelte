@@ -8,22 +8,16 @@
 	import Avatar from '#lib/components/avatar.svelte';
 	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
 	import type { Accent } from '#lib/accents.ts';
-	import { authClient } from '#lib/auth-client.ts';
+	import { signOut } from '#lib/auth-client.ts';
 
 	let { me }: { me: { username: string; name: string; image: string | null; accent: string } } = $props();
 
 	let accent = $derived(me.accent);
 
 	async function pick(next: string) {
+		const previous = accent;
 		accent = next;
-		await applyAccent(next as Accent);
-	}
-
-	// A full page load, so nothing of the signed-in session stays behind in the client (a cached
-	// query on a page that needs sign-in would otherwise send you on to /login).
-	async function signOut() {
-		await authClient.signOut();
-		location.assign('/');
+		if (!(await applyAccent(next as Accent))) accent = previous;
 	}
 </script>
 

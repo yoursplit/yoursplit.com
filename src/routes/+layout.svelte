@@ -43,29 +43,31 @@
 			: []
 	);
 
-	// The live workout keeps a phone's whole screen: no top bar, no dock.
+	// The live workout keeps a phone's or tablet's whole screen: no top bar, no dock.
 	const focus = $derived(path === '/workout');
 	const dock = $derived(!!me && !focus);
 
 	let scrollY = $state(0);
 
-	// One pill slides between the nav links. It is measured once the page runs; until then the
-	// current link carries its own fill, so the server's first paint already shows it.
+	// One pill slides between the nav links. Until it can be measured (before the page runs, or while
+	// the nav is hidden on a phone) the current link carries its own fill. Measuring again whenever
+	// the nav changes size catches the web font arriving and a phone-width window growing wide.
 	let pill = $state<{ x: number; width: number } | null>(null);
-	function measurePill(nav: HTMLElement) {
-		const measure = () => {
+	function measurePill(nav: HTMLElement, current: typeof section) {
+		const observer = new ResizeObserver(() => {
 			const link = nav.querySelector<HTMLElement>('[aria-current="page"]');
-			pill = link ? { x: link.offsetLeft, width: link.offsetWidth } : null;
-		};
-		void section;
-		measure();
-		document.fonts.ready.then(measure);
+			pill = current && link?.offsetWidth ? { x: link.offsetLeft, width: link.offsetWidth } : null;
+		});
+		observer.observe(nav);
+		return () => observer.disconnect();
 	}
 </script>
 
 <svelte:head>
 	<title>YourSplit</title>
 	<link rel="icon" href={favicon} />
+	<meta property="og:site_name" content="YourSplit" />
+	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 <svelte:window bind:scrollY />
@@ -78,7 +80,7 @@
 		'sticky top-0 z-20 bg-background/80 backdrop-blur-[20px] backdrop-saturate-180',
 		'after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:opacity-0 after:transition-opacity after:duration-150',
 		scrollY > 8 && 'after:opacity-100',
-		focus && 'max-md:hidden'
+		focus && 'max-lg:hidden'
 	]}
 >
 	<div class="mx-auto flex h-16 max-w-316 items-center gap-1 px-6 md:px-8">
@@ -87,7 +89,7 @@
 		</a>
 
 		{#if me}
-			<nav aria-label="Main" class="relative ml-7 hidden gap-0.5 md:flex" {@attach measurePill}>
+			<nav aria-label="Main" class="relative ml-7 hidden gap-0.5 md:flex" {@attach (nav) => measurePill(nav, section)}>
 				{#if pill}
 					<span
 						class="absolute inset-y-0 left-0 rounded-full bg-accent transition-[translate,width] duration-300 ease-spring"
@@ -124,7 +126,9 @@
 			>
 				Browse
 			</Button>
-			<Button href="/login" variant="secondary" size="sm">Log in</Button>
+			{#if path !== '/login'}
+				<Button href="/login" variant="secondary" size="sm">Log in</Button>
+			{/if}
 		{/if}
 	</div>
 </header>
@@ -133,23 +137,13 @@
 	{@render children()}
 </div>
 
-{#if path === '/'}
-	<footer class="mx-auto flex max-w-316 items-center justify-between px-6 pt-18 pb-12 md:px-8">
-		<Logo />
-		<nav aria-label="Footer" class="flex gap-1">
-			<Button href="/browse" variant="quiet" size="sm">Browse</Button>
-			<Button href="/privacy" variant="quiet" size="sm">Privacy</Button>
-			<Button href="/terms" variant="quiet" size="sm">Terms</Button>
-		</nav>
-	</footer>
-{/if}
-
 {#if dock}
 	<!-- whatever scrolls under the dock fades out instead of being cut by it -->
 	<div class="pointer-events-none fixed inset-x-0 bottom-0 z-29 h-32 bg-linear-to-t from-background from-22% md:hidden"></div>
+	<!-- w-max: at left-1/2 a fixed box may only take half the screen, which would squeeze the label -->
 	<nav
 		aria-label="Main"
-		class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 gap-0.5 rounded-full bg-card/80 p-1.5 shadow-floating backdrop-blur-[20px] backdrop-saturate-180 md:hidden"
+		class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex w-max -translate-x-1/2 gap-0.5 rounded-full bg-card/80 p-1.5 shadow-floating backdrop-blur-[20px] backdrop-saturate-180 md:hidden"
 	>
 		{#each nav as item (item.id)}
 			<a

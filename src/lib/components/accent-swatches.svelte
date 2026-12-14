@@ -1,16 +1,26 @@
 <!--
 	The six accent colours as round swatches, with a ring of ink that slides to the chosen one.
 	The caller supplies the radio items (a menu's or a plain radio group's) through `item`, and
-	calls `applyAccent` when the choice changes.
+	calls `applyAccent` when the choice changes (moving its ring back if that returns false).
 -->
 <script lang="ts" module>
+	import { toast } from 'svelte-sonner';
 	import { setAccent } from '#lib/account.remote.ts';
 	import type { Accent } from '#lib/accents.ts';
 
-	/** Wears the colour at once and saves it. */
+	/** Wears the colour at once and saves it. If saving fails it puts the old colour back and returns false. */
 	export async function applyAccent(accent: Accent) {
-		document.documentElement.dataset.accent = accent;
-		await setAccent(accent);
+		const html = document.documentElement;
+		const previous = html.dataset.accent;
+		html.dataset.accent = accent;
+		try {
+			await setAccent(accent);
+			return true;
+		} catch {
+			if (previous) html.dataset.accent = previous;
+			toast.error("Couldn't save your colour");
+			return false;
+		}
 	}
 </script>
 

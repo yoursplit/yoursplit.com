@@ -71,13 +71,11 @@
 <svelte:head>
 	<title>YourSplit: build your split, share the link</title>
 	<meta name="description" content={description} />
-	<link rel="canonical" href="https://yoursplit.com/" />
+	<link rel="canonical" href="{page.url.origin}/" />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="YourSplit" />
-	<meta property="og:url" content="https://yoursplit.com/" />
+	<meta property="og:url" content="{page.url.origin}/" />
 	<meta property="og:title" content="Build your split. Share the link." />
 	<meta property="og:description" content={description} />
-	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 <main>
@@ -85,9 +83,10 @@
 		class="hero relative isolate mx-auto grid max-w-316 justify-items-center gap-x-14 px-3 pb-18 md:px-8 lg:min-h-[calc(100svh-104px)] lg:grid-cols-[minmax(0,1fr)_564px] lg:items-center lg:pb-0"
 	>
 		<div
-			class="grid min-h-[max(232px,calc(100svh-404px))] w-full content-end justify-items-start gap-8 px-3 pb-10 md:min-h-[calc(100svh-340px)] md:content-center md:justify-items-center md:px-0 md:pt-6 md:pb-8 md:text-center lg:min-h-0 lg:justify-items-start lg:gap-10 lg:pt-0 lg:pb-18 lg:text-left"
+			class="grid min-h-[max(232px,calc(100svh-404px))] w-full content-end justify-items-start gap-8 px-3 pb-10 md:min-h-[calc(100svh-340px)] md:content-center md:justify-items-center md:px-0 md:pt-6 md:pb-8 md:text-center lg:min-h-0 lg:@container lg:justify-items-start lg:gap-10 lg:pt-0 lg:pb-18 lg:text-left"
 		>
-			<h1 class={['text-[clamp(48px,5.6vw,80px)] leading-none font-semibold tracking-display', enter]}>
+			<!-- beside the card, the headline shrinks to keep its two lines -->
+			<h1 class={['text-[clamp(48px,5.6vw,80px)] leading-none font-semibold tracking-display lg:text-[clamp(40px,15cqi,80px)]', enter]}>
 				<span class="block">Build your split.</span>
 				<span class="block text-muted-foreground">Share the link.</span>
 			</h1>
@@ -110,7 +109,7 @@
 		</section>
 
 		<section class={[stage, 'grid-rows-[auto_1fr]']} {@attach rise}>
-			<header class="flex items-baseline-last justify-between gap-6">
+			<header class="flex flex-wrap items-baseline-last justify-between gap-x-6 gap-y-5">
 				<h2 class={heading}>Share it as a link.</h2>
 				<CopyButton url={link.href} label="Copy" size="lg" class="max-md:hidden" />
 			</header>
@@ -127,7 +126,7 @@
 							<span><b>{totalSets(demo.days[top])}</b> sets</span>
 						</span>
 					</span>
-					<Week days={demo.days} lit={top} letters class="[--bar-w:36px] [--cap:80px] lg:[--bar-w:48px] lg:[--cap:176px]" />
+					<Week days={demo.days} lit={top} letters class="[--cap:80px] md:max-lg:[--bar-w:48px] md:max-lg:[--cap:112px]" />
 				</a>
 				<span class="flex min-h-5 items-center gap-2 pl-3.5 md:px-6">
 					<Logo wordmark={false} class="[&_svg]:size-3.5" />
@@ -140,6 +139,15 @@
 		</section>
 	</div>
 </main>
+
+<footer class="mx-auto flex max-w-316 items-center justify-between px-6 pt-18 pb-12 md:px-8">
+	<Logo />
+	<nav aria-label="Footer" class="-mr-3 flex gap-1">
+		<Button href="/browse" variant="quiet" size="sm">Browse</Button>
+		<Button href="/privacy" variant="quiet" size="sm">Privacy</Button>
+		<Button href="/terms" variant="quiet" size="sm">Terms</Button>
+	</nav>
+</footer>
 
 <style>
 	/* On a phone the room above the headline is lit: a soft light from the top and a hairline grid

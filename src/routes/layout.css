@@ -45,10 +45,9 @@
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
 
-	/* A third, quieter text colour, a surface one step below a card, and one raised on a filled track
-	   (the selected pill of a segmented control or of the week's day letters). */
+	/* A third, quieter text colour, and a surface raised on a filled track (the selected pill of a
+	   segmented control or of the week's day letters). */
 	--faint-foreground: #8f8f8f;
-	--well: #f4f4f4;
 	--raised: #ffffff;
 	--overlay: rgb(0 0 0 / 16%);
 	/* Labels, rows and buttons are 500; light type on black reads heavier, so dark takes 450. */
@@ -57,7 +56,6 @@
 	/* The one colour. A preset gives --brand-l and --brand-d; the rest is mixed from it. */
 	--brand: var(--brand-l);
 	--brand-foreground: #ffffff;
-	--brand-soft: color-mix(in oklab, var(--brand) 12%, #ffffff);
 	--brand-tint: color-mix(in oklab, var(--brand) 22%, #ffffff);
 	--brand-deep: color-mix(in oklab, var(--brand) 54%, #000000);
 
@@ -137,14 +135,12 @@
 	--sidebar-ring: oklch(0.556 0 0);
 
 	--faint-foreground: #717171;
-	--well: #0f0f0f;
 	--raised: #343434;
 	--overlay: rgb(0 0 0 / 60%);
 	--weight-label: 450;
 
 	--brand: var(--brand-d);
 	--brand-foreground: #0a0a0a;
-	--brand-soft: color-mix(in oklab, var(--brand) 24%, #0a0a0a);
 
 	/* On black the ramp runs the other way: a heavy day is brighter. */
 	--ramp-light: oklch(0.33 0.005 286);
@@ -235,20 +231,12 @@
 	--color-foreground: var(--foreground);
 	--color-background: var(--background);
 	--color-faint-foreground: var(--faint-foreground);
-	--color-well: var(--well);
 	--color-brand: var(--brand);
 	--color-brand-foreground: var(--brand-foreground);
-	--color-brand-soft: var(--brand-soft);
-	--color-brand-tint: var(--brand-tint);
-	--color-brand-deep: var(--brand-deep);
-	--color-ramp-light: var(--ramp-light);
-	--color-ramp-deep: var(--ramp-deep);
-	--color-ramp-mid: var(--ramp-mid);
-	--color-ramp-highlight: var(--ramp-highlight);
 	--color-raised: var(--raised);
 	--color-overlay: var(--overlay);
 	--font-weight-label: var(--weight-label);
-	/* The design's scale is 13 / 15 / 20 / 40 / 56+: xs and sm are moved up a step to 13 and 15. */
+	/* The type scale is 13 / 15 / 20 / 40 / 56+: xs and sm are moved up a step to 13 and 15. */
 	--text-xs: 0.8125rem;
 	--text-xs--line-height: 1.3;
 	--text-sm: 0.9375rem;
@@ -267,7 +255,6 @@
 	--shadow-dial: var(--elevation-dial);
 	--radius-card: 1.75rem;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 	/* Springs as easing curves: one with a little settle, one livelier. */
 	--ease-spring: linear(
@@ -284,6 +271,32 @@
 	--radius-2xl: calc(var(--radius) * 1.8);
 	--radius-3xl: calc(var(--radius) * 2.2);
 	--radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* A list whose rows rest on hairlines inset to their text (`hairlines-3` insets 0.75rem, like `px-3`).
+   A line gives way beside the row under the pointer and beside a row marked `data-current`. */
+@utility hairlines-* {
+	& > li + li::before {
+		content: '';
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		inset-inline: --spacing(--value(integer));
+		height: 1px;
+		background: var(--border);
+		transition: opacity 150ms var(--ease-out);
+		pointer-events: none;
+	}
+	& > li[data-current]::before,
+	& > li[data-current] + li::before {
+		opacity: 0;
+	}
+	@media (hover: hover) {
+		& > li:hover::before,
+		& > li:hover + li::before {
+			opacity: 0;
+		}
+	}
 }
 
 @layer base {
@@ -310,7 +323,11 @@
 	::selection {
 		@apply bg-foreground text-background;
 	}
-	/* not tabindex="-1": menus and dialogs focus their panel, which is no place to draw a ring */
+	/* A ring for keyboard focus, on controls only: menus and dialogs focus their panel (and menu
+	   items take tabindex="-1" and a fill), which is no place for the browser's own ring either. */
+	:focus-visible {
+		outline: none;
+	}
 	:where(a, button, input, textarea, select, [tabindex]:not([tabindex='-1'])):focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;

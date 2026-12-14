@@ -4,7 +4,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { deleteAccount, requireMe, updateUsername } from '#lib/account.remote.ts';
 	import type { Accent } from '#lib/accents.ts';
-	import { authClient } from '#lib/auth-client.ts';
+	import { signOut } from '#lib/auth-client.ts';
 	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
@@ -18,14 +18,9 @@
 	let accent = $derived(me.accent);
 
 	async function pick(next: string) {
+		const previous = accent;
 		accent = next as Accent;
-		await applyAccent(accent);
-	}
-
-	// A full page load, as in the account menu: nothing of the session stays behind.
-	async function signOut() {
-		await authClient.signOut();
-		location.assign('/');
+		if (!(await applyAccent(accent))) accent = previous;
 	}
 
 	let deleting = $state(false);
@@ -47,17 +42,13 @@
 	<title>Account · YourSplit</title>
 </svelte:head>
 
-{#snippet section(title: string, id: string)}
-	<h2 {id} class="text-sm font-label tracking-[-0.01em]">{title}</h2>
-{/snippet}
-
-<main class="mx-auto grid max-w-160 grid-cols-[minmax(0,1fr)] gap-4 px-6 pt-10 pb-24 md:px-8 md:pt-16">
-	<div class="mb-6 flex items-center justify-between gap-4">
+<main class="mx-auto grid max-w-160 grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-10 pb-24 md:px-8 md:pt-16">
+	<div class="mb-6 flex items-center justify-between gap-4 px-5 md:px-0">
 		<h1 class="text-[40px] leading-[1.05] font-semibold tracking-[-0.05em]">Account</h1>
 		<Button variant="secondary" size="sm" onclick={signOut}>Sign out</Button>
 	</div>
 
-	<form {...updateUsername} class="grid gap-3 rounded-card bg-card p-6 shadow-card md:p-8">
+	<form {...updateUsername} class="grid gap-3 rounded-card bg-card p-5 shadow-card md:p-8">
 		<label for="username" class="w-fit text-sm font-label tracking-[-0.01em]">Username</label>
 		<!-- the field reads as the address it makes -->
 		<div
@@ -100,8 +91,8 @@
 		</div>
 	</form>
 
-	<section aria-labelledby="accent" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 rounded-card bg-card p-6 shadow-card md:p-8">
-		{@render section('Accent', 'accent')}
+	<section aria-labelledby="accent" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 rounded-card bg-card p-5 shadow-card md:p-8">
+		<h2 id="accent" class="text-sm font-label tracking-[-0.01em]">Accent</h2>
 		<RadioGroup.Root value={accent} onValueChange={pick} orientation="horizontal" aria-labelledby="accent" class="py-1">
 			<AccentSwatches value={accent}>
 				{#snippet item(id, props)}
@@ -111,8 +102,8 @@
 		</RadioGroup.Root>
 	</section>
 
-	<section aria-labelledby="delete" class="flex items-center justify-between gap-6 rounded-card bg-card p-6 shadow-card md:p-8">
-		{@render section('Delete account', 'delete')}
+	<section aria-labelledby="delete" class="flex items-center justify-between gap-6 rounded-card bg-card p-5 shadow-card md:p-8">
+		<h2 id="delete" class="text-sm font-label tracking-[-0.01em]">Delete account</h2>
 		<Dialog.Root>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
@@ -123,7 +114,7 @@
 				<Dialog.Header>
 					<Dialog.Title>Delete your account?</Dialog.Title>
 					<Dialog.Description>
-						Your account and every split you made are deleted for good. People following your splits lose them too.
+						Your account and splits are deleted for good.
 					</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Footer>
