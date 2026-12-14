@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { draw } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { getToday } from '#lib/splits.remote.ts';
-	import { WEEKDAYS, todayIndex } from '#lib/split.ts';
+	import { WEEKDAYS, dayName, nextTrainingDay, plural, todayIndex } from '#lib/split.ts';
 	import { Workout, clock } from '#lib/workout.svelte.ts';
 	import DialNumber from '#lib/components/dial-number.svelte';
 	import Lifts from '#lib/components/lifts.svelte';
@@ -21,17 +22,10 @@
 
 	const index = $derived(todayIndex());
 	const day = $derived(mounted && split ? split.days[index] : null);
-	const workout = $derived(split && day ? new Workout(split.id, day.exercises) : null);
+	// only a training day has a workout to read from storage
+	const workout = $derived(split && day?.exercises.length ? new Workout(split.id, day.exercises) : null);
 	const href = $derived(split ? `/${split.owner.username}/${split.slug}` : '');
-
-	/** The next training day after today, and how far away it is. */
-	const next = $derived.by(() => {
-		for (let k = 1; k <= 7 && split; k++) {
-			const i = (index + k) % 7;
-			if (split.days[i].exercises.length) return { day: split.days[i], weekday: WEEKDAYS[i] };
-		}
-		return null;
-	});
+	const next = $derived(split ? nextTrainingDay(split.days, index) : undefined);
 
 	let hot = $state<number | null>(null);
 	let now = $state(Date.now());
@@ -50,8 +44,13 @@
 	<title>Today · YourSplit</title>
 </svelte:head>
 
-{#snippet head(title: string)}
-	<header class="grid justify-items-center gap-1.5 px-5 text-center md:gap-2.5 md:px-0 lg:col-start-2 lg:row-start-1 lg:justify-items-start lg:self-start lg:px-4 lg:text-left">
+{#snippet head(title: string, centred = false)}
+	<header
+		class={[
+			'grid justify-items-center gap-1.5 px-5 text-center md:gap-2.5 md:px-0',
+			!centred && 'lg:col-start-2 lg:row-start-1 lg:justify-items-start lg:self-start lg:px-4 lg:text-left'
+		]}
+	>
 		<h1 class="text-5xl leading-none font-semibold tracking-display">{title}</h1>
 		{#if split}
 			<p class="max-w-full truncate font-label tracking-[-0.01em] text-muted-foreground">
@@ -80,56 +79,52 @@
 		<div class="grid justify-items-center gap-6 md:gap-8 lg:col-span-2">
 			<h1 class="text-center text-5xl leading-none font-semibold tracking-display">No split yet</h1>
 			<PlanDial exercises={[]}>
-				<Button href="/new" size="lg" class={center}>New split</Button>
+				<Button href="/new" size="lg" class={center}><PlusIcon />New split</Button>
 				<Button href="/browse" variant="quiet" class="translate-y-2 md:translate-y-4">Browse</Button>
 			</PlanDial>
 		</div>
-	{:else if day && workout}
-		<div class="contents *:animate-in *:duration-240 *:ease-out *:fade-in-0 *:slide-in-from-bottom-1.5">
-			{#if !day.exercises.length}
-				{@render head('Rest')}
-				<div class="grid place-items-center lg:col-start-1 lg:row-span-2 lg:row-start-1">
-					<PlanDial exercises={next?.day.exercises ?? []}>
-						{#if next}
-							<DialNumber value={next.day.exercises.length} unit={next.day.exercises.length === 1 ? 'lift' : 'lifts'} class="mt-1 text-7xl md:mt-2 md:text-8xl lg:text-[112px]" />
-						{/if}
-						<Button {href} variant="secondary" size="lg" class={center}>View split</Button>
-					</PlanDial>
-				</div>
-				{#if next}
-					<div class="grid gap-3 lg:col-start-2 lg:row-start-2 lg:self-end">
-						<p class="px-5 font-label tracking-[-0.01em] text-muted-foreground md:px-4">
-							Next: {next.day.title ? `${next.day.title} on ${next.weekday}` : next.weekday}
-						</p>
-						<Lifts exercises={next.day.exercises} large />
-					</div>
-				{/if}
-			{:else}
-				{@const progress = workout.progress}
-				{@const up = progress?.finished ? null : workout.current}
-				{@render head(day.title || WEEKDAYS[index])}
-				<div class="grid place-items-center lg:col-start-1 lg:row-span-2 lg:row-start-1">
-					<PlanDial exercises={day.exercises} done={(exercise) => workout.doneOf(exercise)} {up} {hot}>
-						<span class="mt-1 text-7xl md:mt-2 md:text-8xl lg:text-[112px]">
-							{#if progress?.finished}
-								{@render doneTick()}
-							{:else if progress}
-								<span {@attach tick}>
-									<DialNumber value={clock(Math.max(0, now - progress.started) / 1000)} instant />
-								</span>
-							{:else}
-								<DialNumber value={day.exercises.length} unit={day.exercises.length === 1 ? 'lift' : 'lifts'} />
-							{/if}
-						</span>
+	{:else if workout && day}
+		{const progress = $derived(workout.progress)}
+		{const up = $derived(progress?.finished ? null : workout.current)}
+		<!-- on a desktop a grid of its own on main's columns: the dial sets its height, and a short list follows the heading -->
+		<div
+			class="contents *:animate-in *:duration-240 *:ease-out *:fade-in-0 *:slide-in-from-bottom-1.5 lg:col-span-2 lg:row-span-2 lg:grid lg:grid-cols-subgrid lg:grid-rows-[auto_1fr] lg:gap-y-12"
+		>
+			{@render head(day.title || WEEKDAYS[index])}
+			<div class="grid place-items-center lg:col-start-1 lg:row-span-2 lg:row-start-1">
+				<PlanDial exercises={day.exercises} done={(exercise) => workout.doneOf(exercise)} {up} {hot}>
+					<span class="mt-1 text-7xl md:mt-2 md:text-8xl lg:text-[112px]">
 						{#if progress?.finished}
-							<Button {href} variant="secondary" size="lg" class={center}>View split</Button>
+							{@render doneTick()}
+						{:else if progress}
+							<span {@attach tick}>
+								<DialNumber value={clock(Math.max(0, now - progress.started) / 1000)} instant />
+							</span>
 						{:else}
-							<Button href="/workout" size="lg" class={center}>{progress ? 'Resume' : 'Start'}</Button>
+							<DialNumber value={day.exercises.length} unit={plural(day.exercises.length, 'lift')} />
 						{/if}
-					</PlanDial>
-				</div>
-				<Lifts exercises={day.exercises} current={up} bind:hot large class="lg:col-start-2 lg:row-start-2 lg:self-end" />
-			{/if}
+					</span>
+					{#if progress?.finished}
+						<Button {href} variant="secondary" size="lg" class={center}>View split</Button>
+					{:else}
+						<Button href="/workout" size="lg" class={center}>{progress ? 'Resume' : 'Start'}</Button>
+					{/if}
+				</PlanDial>
+			</div>
+			<Lifts exercises={day.exercises} current={up} bind:hot large class="lg:col-start-2 lg:row-start-2 lg:self-start" />
+		</div>
+	{:else if day}
+		<!-- a rest day: the empty dial, and what comes next -->
+		<div class="grid animate-in justify-items-center gap-6 duration-240 ease-out fade-in-0 slide-in-from-bottom-1.5 md:gap-8 lg:col-span-2">
+			{@render head('Rest', true)}
+			<PlanDial exercises={[]}>
+				{#if next !== undefined}
+					<p class="translate-y-2 font-label tracking-[-0.01em] text-muted-foreground md:translate-y-4">
+						Next: {dayName(split.days[next])}, {WEEKDAYS[next]}
+					</p>
+				{/if}
+				<Button {href} variant="secondary" size="lg" class={center}>View split</Button>
+			</PlanDial>
 		</div>
 	{/if}
 </main>

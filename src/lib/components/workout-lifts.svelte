@@ -16,8 +16,8 @@
 
 <ul class={['grid grid-cols-[minmax(0,1fr)]', lined && 'lined']} aria-label="Lifts">
 	{#each workout.exercises as exercise, i (exercise.id)}
-		{@const done = workout.doneOf(exercise)}
-		{@const current = i === workout.current && !over}
+		{const done = $derived(workout.doneOf(exercise))}
+		{const current = $derived(i === workout.current && !over)}
 		<li class="relative" data-current={current || undefined}>
 			<button
 				type="button"
@@ -43,10 +43,12 @@
 					{#if current}
 						<span class="font-mono text-xs leading-none tabular-nums">{done}/{exercise.sets}</span>
 					{:else if done === exercise.sets}
-						<CheckIcon class="size-4 stroke-[2.25]" aria-label="Done" />
+						<CheckIcon class="size-4 stroke-[2.25]" aria-hidden="true" />
+						<span class="sr-only">Done</span>
 					{/if}
 				{:else}
-					<span class="flex shrink-0 justify-end gap-1" style:width="{most * 12 - 4}px" aria-label="{done} of {exercise.sets} sets">
+					<span class="sr-only">{done} of {exercise.sets} sets</span>
+					<span class="flex shrink-0 justify-end gap-1" style:width="{most * 12 - 4}px" aria-hidden="true">
 						{#each { length: exercise.sets }, k}
 							<i class="dot" data-up={current || undefined} data-done={k < done || undefined}></i>
 						{/each}

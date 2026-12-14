@@ -7,8 +7,9 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
 	import { getToday } from '#lib/splits.remote.ts';
-	import { WEEKDAYS, todayIndex } from '#lib/split.ts';
+	import { WEEKDAYS, plural, todayIndex } from '#lib/split.ts';
 	import { Workout, clock } from '#lib/workout.svelte.ts';
+	import Dial from '#lib/components/dial.svelte';
 	import DialNumber from '#lib/components/dial-number.svelte';
 	import Tick from '#lib/components/tick.svelte';
 	import WorkoutLifts from '#lib/components/workout-lifts.svelte';
@@ -31,6 +32,7 @@
 	let sheetContent = $state<HTMLElement | null>(null);
 	let ring = $state<HTMLElement>();
 	let lock: WakeLockSentinel | undefined;
+	let closed = false;
 
 	onMount(() => {
 		mounted = true;
@@ -40,6 +42,7 @@
 		keepAwake();
 		const timer = setInterval(tick, 250);
 		return () => {
+			closed = true;
 			clearInterval(timer);
 			lock?.release();
 		};
@@ -47,8 +50,11 @@
 
 	/** The screen stays on while a workout is open, where the browser allows it. */
 	async function keepAwake() {
-		if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
-		lock = await navigator.wakeLock.request('screen').catch(() => undefined);
+		if (closed || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+		const sentinel = await navigator.wakeLock.request('screen').catch(() => undefined);
+		// the page may have closed while the browser was deciding
+		if (closed) sentinel?.release();
+		else lock = sentinel;
 	}
 
 	function tick() {
@@ -58,13 +64,9 @@
 		workout.endRest();
 		// the rest ran out while you watched (not while the phone slept): one short cue
 		if (now - rest.ends < 2000) {
-			buzz([30, 50, 30]);
+			navigator.vibrate?.([30, 50, 30]);
 			pop(1.05);
 		}
-	}
-
-	function buzz(pattern: number | number[]) {
-		navigator.vibrate?.(pattern);
 	}
 
 	/** The dial settles once: a new set is up, or the workout is over. */
@@ -76,11 +78,11 @@
 	function afterSet(added: boolean) {
 		if (!added || !workout) return;
 		if (workout.allDone) {
-			buzz([20, 40, 20, 40, 60]);
+			navigator.vibrate?.([20, 40, 20, 40, 60]);
 			pop(0.94);
 			return;
 		}
-		buzz(8);
+		navigator.vibrate?.(8);
 		// a new rest winds the ring up quickly, then it drains a second per second
 		wind = true;
 		setTimeout(() => (wind = false), 420);
@@ -118,31 +120,34 @@
 	const upNext = $derived(workout && workout.next >= 0 ? workout.exercises[workout.next] : null);
 	const mode = $derived(over ? 'done' : progress?.rest ? 'rest' : 'set');
 	const left = $derived(progress?.rest ? Math.max(0, Math.ceil((progress.rest.ends - now) / 1000)) : 0);
-	const fraction = $derived(
-		mode === 'done' ? 1 : progress?.rest ? (wind ? 1 : Math.min(1, left / progress.rest.total)) : 0
-	);
-	const elapsed = $derived(progress ? clock(Math.max(0, (progress.finished ?? now) - progress.started) / 1000) : '0:00');
+	const fraction = $derived.by(() => {
+		if (!workout) return 0;
+		// once over, the ring shows the share of sets done: only a completed workout closes it
+		if (mode === 'done') return workout.doneSets / workout.total;
+		if (!progress?.rest) return 0;
+		return wind ? 1 : Math.min(1, left / progress.rest.total);
+	});
+	const seconds = $derived(progress ? Math.max(0, (progress.finished ?? now) - progress.started) / 1000 : 0);
+	const elapsed = $derived(clock(seconds));
 	const title = $derived(day?.title || WEEKDAYS[index]);
-	// whole minutes, so the summary below changes once a minute rather than with every tick
-	const minutes = $derived(progress ? Math.max(1, Math.round(((progress.finished ?? now) - progress.started) / 60000)) : 0);
-	const summary = $derived(
-		workout
-			? [
-					{ label: 'sets', value: workout.doneSets },
-					{ label: 'lifts', value: workout.exercises.filter((exercise) => workout.doneOf(exercise) === exercise.sets).length },
-					{ label: 'min', value: minutes }
-				]
-			: []
-	);
-	const C = 2 * Math.PI * 150;
+	const summary = $derived.by(() => {
+		if (!workout) return [];
+		const sets = workout.doneSets;
+		const lifts = workout.exercises.filter((exercise) => workout.doneOf(exercise) === exercise.sets).length;
+		return [
+			{ id: 'sets', label: plural(sets, 'set'), value: sets, format: String },
+			{ id: 'lifts', label: plural(lifts, 'lift'), value: lifts, format: String },
+			{ id: 'time', label: 'time', value: Math.floor(seconds), format: clock }
+		];
+	});
 
 	/** Counts up from zero once, the finish summary's way. */
-	function countUp(to: number, delay: number) {
+	function countUp(to: number, delay: number, format: (value: number) => string) {
 		return (node: HTMLElement) => {
 			const start = performance.now() + delay;
 			let frame = requestAnimationFrame(function step(time) {
 				const p = prefersReducedMotion.current ? 1 : Math.min(1, Math.max(0, (time - start) / 600));
-				node.textContent = String(Math.round(to * (1 - (1 - p) ** 4)));
+				node.textContent = format(Math.round(to * (1 - (1 - p) ** 4)));
 				if (p < 1) frame = requestAnimationFrame(step);
 			});
 			return () => cancelAnimationFrame(frame);
@@ -156,8 +161,12 @@
 
 <svelte:document onvisibilitychange={keepAwake} />
 
+<!-- while the phone's list sheet is open, the workout recedes behind it -->
 <main
-	class="mx-auto grid max-w-316 grid-cols-[minmax(0,1fr)] px-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[420px_400px] lg:content-center lg:justify-center lg:gap-x-30 lg:gap-y-10 lg:px-8 lg:pb-14"
+	class={[
+		'mx-auto grid max-w-316 origin-top grid-cols-[minmax(0,1fr)] px-6 transition-[scale,translate] duration-500 ease-sheet lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[420px_400px] lg:content-center lg:justify-center lg:gap-x-30 lg:gap-y-10 lg:px-8 lg:pb-14',
+		sheet && 'motion-safe:translate-y-3 motion-safe:scale-95'
+	]}
 >
 	{#if workout && progress && lift}
 		<!-- the stage: on a phone one full-height column, on a desktop its parts sit in main's grid -->
@@ -194,7 +203,7 @@
 						{/key}
 					</h1>
 					{#if mode !== 'done'}
-						{@const done = workout.doneOf(lift)}
+						{const done = $derived(workout.doneOf(lift))}
 						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {lift.reps} reps each">
 							{#each { length: lift.sets }, k}
 								<button
@@ -213,24 +222,12 @@
 
 				<div
 					bind:this={ring}
-					class="relative grid aspect-square w-[min(100vw-3rem,342px)] place-items-center lg:col-start-1 lg:w-105"
+					class="w-[min(100vw-3rem,342px)] lg:col-start-1 lg:w-105"
 					role="timer"
 					aria-label={mode === 'rest' ? `Rest, ${clock(left)} left` : mode === 'set' ? `Set ${workout.doneOf(lift) + 1} of ${lift.sets}` : 'Workout finished'}
 				>
-					<svg viewBox="0 0 320 320" class="absolute inset-0 size-full -rotate-90 overflow-visible" aria-hidden="true">
-						<circle class="track" cx="160" cy="160" r="150" />
-						<circle
-							class="arc"
-							data-fast={wind || mode !== 'rest' || undefined}
-							data-full={fraction >= 0.985 || undefined}
-							cx="160"
-							cy="160"
-							r="150"
-							stroke-dasharray={C}
-							stroke-dashoffset={C * (1 - fraction)}
-						/>
-					</svg>
-					<div class="absolute inset-[8.75%] flex flex-col items-center justify-center gap-3 rounded-full bg-card shadow-floating">
+					<!-- on a larger screen the empty track is already the week's light ramp -->
+					<Dial {fraction} fast={wind || mode !== 'rest'} class="md:[--track:color-mix(in_oklab,var(--ramp-mid)_40%,transparent)]">
 						<div class="grid h-[1em] place-items-center text-8xl *:col-start-1 *:row-start-1 lg:text-[128px]">
 							{#key mode}
 								<span class="grid place-items-center" in:morph={{ scale: 0.9, blur: 6, duration: 250 }} out:morph={{ scale: 0.9, blur: 6, duration: 120 }}>
@@ -263,15 +260,17 @@
 								{/key}
 							</span>
 						{/if}
-					</div>
+					</Dial>
 				</div>
 
 				{#if mode === 'done'}
 					<dl class="flex gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
-						{#each summary as stat, i (stat.label)}
+						{#each summary as stat, i (stat.id)}
 							<div class="grid justify-items-center gap-2">
 								<dt class="row-start-2 font-mono text-xs leading-none text-muted-foreground">{stat.label}</dt>
-								<dd class="row-start-1 text-[clamp(32px,3.4vw,40px)] leading-none font-semibold tracking-[-0.05em] tabular-nums" {@attach countUp(stat.value, 200 + i * 80)}>0</dd>
+								<dd class="row-start-1 text-[clamp(32px,3.4vw,40px)] leading-none font-semibold tracking-[-0.05em] tabular-nums" {@attach countUp(stat.value, 200 + i * 80, stat.format)}>
+									{stat.format(0)}
+								</dd>
 							</div>
 						{/each}
 					</dl>
@@ -347,36 +346,3 @@
 	{/if}
 </main>
 
-<style>
-	circle {
-		fill: none;
-		stroke-width: 12;
-	}
-	.track {
-		stroke: var(--accent);
-	}
-	/* on a larger screen the empty track is already the week's light ramp */
-	@media (width >= 45rem) {
-		.track {
-			stroke: color-mix(in oklab, var(--ramp-mid) 40%, transparent);
-		}
-	}
-	.arc {
-		stroke: var(--brand);
-		stroke-linecap: round;
-		transition: stroke-dashoffset 1s linear;
-	}
-	.arc[data-fast] {
-		transition: stroke-dashoffset 420ms var(--ease-out);
-	}
-	/* a full circle has no ends: round caps would overlap into a notch at twelve */
-	.arc[data-full] {
-		stroke-linecap: butt;
-		stroke-dasharray: none;
-	}
-	@media (width >= 62.5rem) {
-		.arc {
-			filter: drop-shadow(0 0 6px color-mix(in oklab, var(--brand) 30%, transparent));
-		}
-	}
-</style>

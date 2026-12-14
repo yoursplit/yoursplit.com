@@ -32,6 +32,7 @@ export class Workout {
 		if (this.progress?.rest && this.progress.rest.ends <= Date.now()) this.progress.rest = null;
 	}
 
+	/** Ended with the last set, or early. */
 	get finished() {
 		return !!this.progress?.finished;
 	}
@@ -93,6 +94,8 @@ export class Workout {
 		p.at = exercise.id;
 		const added = set >= was;
 		p.rest = added && !this.allDone ? { ends: Date.now() + REST * 1000, total: REST } : null;
+		// the last set ends the workout, so its time stops there
+		if (this.allDone) p.finished ??= Date.now();
 		this.#save();
 		return added;
 	}

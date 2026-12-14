@@ -4,10 +4,10 @@
 -->
 <script lang="ts">
 	import { Spring, prefersReducedMotion } from 'svelte/motion';
+	import { REST, clock } from '#lib/workout.svelte.ts';
+	import Dial from '#lib/components/dial.svelte';
+	import DialNumber from '#lib/components/dial-number.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import Dial from './dial.svelte';
-
-	const REST = 90;
 
 	let total = $state(REST);
 	let left = $state(REST - 19);
@@ -65,12 +65,16 @@
 <div class="grid justify-items-center gap-14 md:gap-10">
 	<div
 		role="timer"
-		aria-label="Rest, {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left"
+		aria-label="Rest, {clock(left)} left"
 		class="w-[min(100%-48px,280px)] md:w-[min(100%,400px)]"
 		style:scale={scale.current}
 		{@attach run}
 	>
-		<Dial {left} {total} heat instant={!rolling} class="text-[80px] md:text-[128px]" />
+		<Dial fraction={Math.min(1, left / total)} arc="heat" class="text-[80px] md:text-[128px]">
+			<DialNumber value={clock(left)} instant={!rolling} />
+			<!-- the next set's reps, as the workout shows them -->
+			<span class="inline-flex h-11 items-center rounded-full bg-muted px-4.5 text-xl leading-none font-semibold tracking-[-0.03em]">× 8</span>
+		</Dial>
 	</div>
 	<div class="flex gap-2">
 		<Button variant="secondary" size="lg" class="min-w-26" onclick={add}>+15s</Button>

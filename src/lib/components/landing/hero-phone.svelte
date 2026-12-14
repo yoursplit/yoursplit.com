@@ -4,22 +4,26 @@
 	in front hides most of it, so the hero reads as one object with depth.
 -->
 <script lang="ts">
-	import Dial from './dial.svelte';
+	import { onMount } from 'svelte';
+	import { REST, clock } from '#lib/workout.svelte.ts';
+	import Dial from '#lib/components/dial.svelte';
+	import DialNumber from '#lib/components/dial-number.svelte';
 
-	const total = 90;
 	let left = $state(72);
 
-	function run() {
-		const timer = setInterval(() => (left = left > 1 ? left - 1 : total), 1000);
+	// it ticks only where the phone is drawn (lg), and holds still for reduced motion
+	onMount(() => {
+		if (!matchMedia('(width >= 62.5rem) and (prefers-reduced-motion: no-preference)').matches) return;
+		const timer = setInterval(() => (left = left > 1 ? left - 1 : REST), 1000);
 		return () => clearInterval(timer);
-	}
+	});
 </script>
 
 <div
 	class="phone dark absolute top-0 left-[292px] hidden h-[556px] w-[272px] rounded-[34px] p-[5px] text-foreground lg:block"
 	aria-hidden="true"
 >
-	<div class="screen relative grid h-full content-start justify-items-center gap-[18px] overflow-hidden rounded-[29px] bg-background px-[22px] pt-[42px]" {@attach run}>
+	<div class="screen relative grid h-full content-start justify-items-center gap-[18px] overflow-hidden rounded-[29px] bg-background px-[22px] pt-[42px]">
 		<i class="camera absolute top-3 left-1/2 size-[11px] -translate-x-1/2 rounded-full"></i>
 		<!-- the session's six lifts, two done -->
 		<div class="flex w-full gap-1.5">
@@ -27,7 +31,9 @@
 				<i class={['h-1 flex-1 rounded-full', i < 2 ? 'bg-foreground' : 'bg-foreground/14']}></i>
 			{/each}
 		</div>
-		<Dial {left} {total} class="w-[196px] text-[48px]" />
+		<Dial fraction={left / REST} arc="ink" class="w-[196px] text-[48px]">
+			<DialNumber value={clock(left)} instant />
+		</Dial>
 	</div>
 </div>
 
