@@ -22,7 +22,6 @@
 	"devDependencies": {
 		"@fontsource-variable/geist": "^5.3.1",
 		"@fontsource-variable/geist-mono": "^5.3.1",
-		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.91.0",
 		"@neondatabase/serverless": "^1.2.1",
 		"@sveltejs/adapter-auto": "^8.0.1",
