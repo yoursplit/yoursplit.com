@@ -62,7 +62,7 @@
 </script>
 
 {#snippet column(day: Day, i: number)}
-	{@const sets = totalSets(day)}
+	{const sets = $derived(totalSets(day))}
 	<!-- tone: the day's share of the heaviest, with half the heaviest as the lightest step -->
 	<span
 		class="col"
@@ -228,8 +228,9 @@
 		background: color-mix(in oklab, var(--foreground) 22%, var(--card));
 	}
 
+	/* a parent can set --lit-heat: 0 to cool the lit day while something else on the screen is lit */
 	.cell[data-lit] {
-		--heat: 1;
+		--heat: var(--lit-heat, 1);
 	}
 
 	/* A switcher's lit bar, cut into its lifts while a row is hovered: 2px gaps in the card's colour

@@ -133,7 +133,7 @@
 					<span class="min-w-0 overflow-hidden font-mono text-xs whitespace-nowrap text-muted-foreground mask-r-from-80%">
 						{link.host}{link.pathname}
 					</span>
-					<CopyButton url={link.href} label="Copy" iconOnly variant="ghost" size="icon" class="ml-auto size-9 shrink-0 md:hidden" />
+					<CopyButton url={link.href} label="Copy" labelClass="sr-only" variant="ghost" size="icon" class="ml-auto size-9 shrink-0 md:hidden" />
 				</span>
 			</div>
 		</section>

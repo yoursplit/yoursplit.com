@@ -25,7 +25,10 @@
 	} = $props();
 </script>
 
-<ul class={cn('lifts grid grid-cols-[minmax(0,1fr)]', large && 'large', className)} onpointerleave={() => (hot = null)}>
+<ul
+	class={cn('grid grid-cols-[minmax(0,1fr)]', large ? 'hairlines-5 md:hairlines-4' : 'hairlines-3', className)}
+	onpointerleave={() => (hot = null)}
+>
 	{#each exercises as exercise, i (exercise.id)}
 		<li
 			class={[
@@ -52,33 +55,3 @@
 	{/each}
 </ul>
 
-<style>
-	li + li::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		inset-inline: 0.75rem;
-		height: 1px;
-		background: var(--border);
-		transition: opacity 150ms var(--ease-out);
-		pointer-events: none;
-	}
-	.large li + li::before {
-		inset-inline: 1rem;
-	}
-	@media (width < 45rem) {
-		.large li + li::before {
-			inset-inline: 1.25rem;
-		}
-	}
-	li[data-current]::before,
-	li[data-current] + li::before {
-		opacity: 0;
-	}
-	@media (hover: hover) {
-		li:hover::before,
-		li:hover + li::before {
-			opacity: 0;
-		}
-	}
-</style>

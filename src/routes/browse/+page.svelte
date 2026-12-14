@@ -9,6 +9,7 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SplitCard from '#lib/components/split-card.svelte';
+	import SplitFeature from '#lib/components/split-feature.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { browse } from '#lib/splits.remote.ts';
@@ -75,6 +76,11 @@
 			loading = false;
 		}
 	}
+
+	// With no search and no filter, the most followed split opens the page, larger; the grid has the rest.
+	const lead = $derived(!search && !days && list.splits.length ? 1 : 0);
+	const feature = $derived(lead ? list.splits[0] : undefined);
+	const grid = $derived(list.splits.slice(lead));
 
 	const motion = $derived(!prefersReducedMotion.current);
 </script>
@@ -155,23 +161,28 @@
 			{/if}
 		</div>
 	{:else}
-		<ul
-			class={[
-				'grid gap-2 transition-opacity duration-200 ease-out md:grid-cols-2 md:gap-6 lg:grid-cols-3',
-				$effect.pending() && 'opacity-60'
-			]}
-		>
-			{#each list.splits as split, i (split.id)}
-				<!-- new cards scale in; a page brought by Load more arrives 40ms apart, left to right -->
-				<li
-					class="grid"
-					animate:flip={{ duration: motion ? 350 : 0, easing: cubicOut }}
-					in:scale={{ start: 0.96, duration: motion ? 200 : 0, delay: Math.max(0, i - list.added) * 40, easing: cubicOut }}
-				>
-					<SplitCard {split} owner={split.owner} />
-				</li>
-			{/each}
-		</ul>
+		<!-- while a grid card is hovered it is the lit thing, so the feature's lit day cools -->
+		<div class={['group/browse grid gap-2 transition-opacity duration-200 ease-out md:gap-6', $effect.pending() && 'opacity-60']}>
+			{#if feature}
+				<div class="grid group-has-[li>a:hover]/browse:[--lit-heat:0]" in:scale={{ start: 0.96, duration: motion ? 200 : 0, easing: cubicOut }}>
+					<SplitFeature split={feature} />
+				</div>
+			{/if}
+			{#if grid.length}
+				<ul class="grid gap-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+					{#each grid as split, i (split.id)}
+						<!-- new cards scale in; a page brought by Load more arrives 40ms apart, left to right -->
+						<li
+							class="grid"
+							animate:flip={{ duration: motion ? 350 : 0, easing: cubicOut }}
+							in:scale={{ start: 0.96, duration: motion ? 200 : 0, delay: Math.max(0, i + lead - list.added) * 40, easing: cubicOut }}
+						>
+							<SplitCard {split} owner={split.owner} />
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 
 		{#if list.more}
 			<div class="flex justify-center pt-8">

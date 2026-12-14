@@ -14,9 +14,10 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { getMe } from '#lib/account.remote.ts';
 	import { followSplit, getSplit } from '#lib/splits.remote.ts';
-	import { WEEKDAYS, totalSets, trainingDays } from '#lib/split.ts';
+	import { WEEKDAYS, dayName, nextTrainingDay, plural, trainingDays } from '#lib/split.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import CopyButton from '#lib/components/copy-button.svelte';
+	import DayTotals from '#lib/components/day-totals.svelte';
 	import Lifts from '#lib/components/lifts.svelte';
 	import Roll from '#lib/components/roll.svelte';
 	import Week from '#lib/components/week.svelte';
@@ -36,15 +37,14 @@
 
 	const selected = $derived(split.days[day]);
 	const count = $derived(trainingDays(split.days));
-	const label = (i: number) => split.days[i].title || (split.days[i].exercises.length ? 'Training' : 'Rest');
 	// the card keeps the height of its longest day, so nothing under it moves while you switch
 	const most = $derived(Math.max(1, ...split.days.map((d) => d.exercises.length)));
-	const next = $derived([1, 2, 3, 4, 5, 6].map((k) => (day + k) % 7).find((i) => split.days[i].exercises.length));
+	const next = $derived(nextTrainingDay(split.days, day));
 
-	const url = $derived(`https://yoursplit.com/${split.owner.username}/${split.slug}`);
+	const url = $derived(`${page.url.origin}/${split.owner.username}/${split.slug}`);
 	const description = $derived(
 		count
-			? `${count} ${count === 1 ? 'day' : 'days'} a week: ${[...new Set(split.days.filter((d) => d.exercises.length).map((d) => d.title || 'Training'))].join(', ')}.`
+			? `${count} ${plural(count, 'day')} a week: ${[...new Set(split.days.filter((d) => d.exercises.length).map(dayName))].join(', ')}.`
 			: 'A weekly workout split on YourSplit.'
 	);
 
@@ -90,7 +90,6 @@
 	<meta property="og:url" content={url} />
 	<meta property="og:title" content="{split.name} by @{split.owner.username}" />
 	<meta property="og:description" content={description} />
-	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 <main class="isolate mx-auto grid max-w-176 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-12 lg:pt-10 lg:pb-24">
@@ -101,17 +100,17 @@
 				class="-mb-1 -ml-1.5 inline-flex h-11 items-center gap-2.5 rounded-full pr-3 pl-1.5 font-label tracking-[-0.01em] text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.97]"
 			>
 				<Avatar person={split.owner} />
-				{split.owner.username}
+				@{split.owner.username}
 			</a>
 			<h1 class="max-w-[12em] text-[clamp(36px,4vw,56px)] leading-none font-semibold tracking-display">{split.name}</h1>
 			<p class="-mt-1 flex items-center gap-2 font-label tracking-[-0.01em] text-muted-foreground">
-				{count ? `${count} ${count === 1 ? 'day' : 'days'}` : 'No training days'}
+				{count ? `${count} ${plural(count, 'day')}` : 'No training days'}
 				{#if split.followers > 0}
 					<span aria-hidden="true">·</span>
 					<span class="inline-flex items-center gap-1.5">
 						<UsersIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
 						<Roll value={split.followers} />
-						<span class="sr-only">{split.followers === 1 ? 'follower' : 'followers'}</span>
+						<span class="sr-only">{plural(split.followers, 'follower')}</span>
 					</span>
 				{/if}
 			</p>
@@ -145,8 +144,7 @@
 				<Button href="/login?next={encodeURIComponent(page.url.pathname)}" size="lg" class="max-md:flex-1">Follow</Button>
 			{/if}
 			<!-- Share keeps "Copied"'s width on a desktop, so the centred row never re-centres -->
-			<CopyButton url={page.url.origin + page.url.pathname} size="lg" class="min-w-30 max-md:hidden" />
-			<CopyButton url={page.url.origin + page.url.pathname} size="lg" iconOnly class="w-13 px-0 md:hidden" />
+			<CopyButton url={page.url.origin + page.url.pathname} size="lg" labelClass="max-md:sr-only" class="max-md:w-13 max-md:px-0 md:min-w-30" />
 			{#if split.mine}
 				<Button href="/{split.owner.username}/{split.slug}/edit" variant="secondary" size="lg" class="max-md:w-13 max-md:px-0">
 					<PencilIcon />
@@ -170,25 +168,11 @@
 							in:fly={{ x: dir * 24, duration: ms(300) }}
 							out:fly={{ x: dir * -24, duration: ms(120) }}
 						>
-							{label(day)}
+							{dayName(selected)}
 						</h2>
 					{/key}
 				</div>
-				<dl
-					class={[
-						'col-start-2 row-span-2 row-start-1 flex gap-5 self-end lg:col-start-1 lg:row-span-1 lg:row-start-auto lg:mt-5 lg:mb-8 lg:gap-6',
-						!selected.exercises.length && '[&_dd]:text-faint-foreground'
-					]}
-				>
-					{#each [{ term: 'lifts', value: selected.exercises.length }, { term: 'sets', value: totalSets(selected) }] as total (total.term)}
-						<div class="flex flex-col-reverse items-end gap-1 lg:flex-row-reverse lg:items-baseline lg:justify-end lg:gap-1.5">
-							<dt class="text-xs font-label text-muted-foreground lg:text-sm lg:tracking-[-0.01em]">{total.term}</dt>
-							<dd class="text-[28px] leading-none font-semibold tracking-[-0.04em] transition-colors duration-180 ease-out lg:text-[40px]">
-								<Roll value={total.value} />
-							</dd>
-						</div>
-					{/each}
-				</dl>
+				<DayTotals day={selected} />
 			</div>
 			<Week
 				days={split.days}
@@ -205,11 +189,9 @@
 						<Lifts exercises={selected.exercises} bind:hot />
 					{:else if next !== undefined}
 						<Button variant="quiet" class="ml-0.5 gap-1.5 px-2.5" onclick={() => select(next)}>
-							<span>Next: <span class="text-foreground">{label(next)}</span>, {WEEKDAYS[next]}</span>
+							<span>Next: <span class="text-foreground">{dayName(split.days[next])}</span>, {WEEKDAYS[next]}</span>
 							<ArrowRightIcon />
 						</Button>
-					{:else}
-						<p class="px-3 py-3.5 text-muted-foreground">No training days yet.</p>
 					{/if}
 				</div>
 			{/key}

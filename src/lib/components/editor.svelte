@@ -4,7 +4,7 @@
 	is saved until Save; leaving with changes asks first.
 -->
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { flushSync, tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -18,8 +18,8 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { deleteSplit, saveSplit } from '#lib/splits.remote.ts';
-	import { SplitSchema, WEEKDAYS, emptyWeek, target, totalSets, type Day } from '#lib/split.ts';
-	import Roll from '#lib/components/roll.svelte';
+	import { SplitSchema, WEEKDAYS, emptyWeek, target, type Day } from '#lib/split.ts';
+	import DayTotals from '#lib/components/day-totals.svelte';
 	import Stepper from '#lib/components/stepper.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -65,11 +65,12 @@
 
 	const focus = (id: string) => document.getElementById(id)?.focus();
 
-	async function add() {
+	function add() {
 		if (lifts.length >= 20) return;
 		const id = crypto.randomUUID();
 		lifts.push({ id, name: '', sets: 3, reps: '10-12' });
-		await tick();
+		// render the row now, so the next key typed already lands in it
+		flushSync();
 		focus(`lift-${id}`);
 	}
 
@@ -82,10 +83,15 @@
 	}
 
 	function remove(i: number) {
-		const list = lifts;
-		const [lift] = $state.snapshot(list.splice(i, 1));
+		const at = day;
+		const [lift] = $state.snapshot(lifts.splice(i, 1));
 		open = null;
-		toast('Removed', { action: { label: 'Undo', onClick: () => list.splice(i, 0, lift) } });
+		// the day may have been cleared or copied over since: put the lift back into its list as it is now
+		const undo = () => {
+			const list = draft.days[at].exercises;
+			if (list.length < 20) list.splice(i, 0, lift);
+		};
+		toast('Removed', { action: { label: 'Undo', onClick: undo } });
 	}
 
 	function clear() {
@@ -221,8 +227,8 @@
 		};
 	});
 
-	/** One line for a name field: a pasted line break becomes a space. */
-	const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');
+	/** One line for a name field: a pasted line break becomes a space, and it never starts with a space. */
+	const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ').trimStart();
 
 	/** Grow in and out from nothing, so the rows under it slide rather than jump. */
 	function grow(node: HTMLElement) {
@@ -235,19 +241,19 @@
 	<header class="grid justify-items-start gap-5 px-5 md:px-0 lg:justify-items-center lg:gap-6">
 		<div class="grid w-full justify-items-start lg:justify-items-center">
 			<label for="split-name" class="sr-only">Split name</label>
+			<!-- an empty name is the only problem it can have: the placeholder says so, so nothing moves -->
 			<textarea
 				id="split-name"
 				rows="1"
 				bind:value={() => draft.name, (text) => (draft.name = oneLine(text))}
 				maxlength="60"
-				placeholder="Name it"
+				placeholder={problems.name ?? 'Name it'}
 				autocomplete="off"
 				autocapitalize="words"
 				enterkeyhint="next"
 				spellcheck="false"
 				aria-invalid={!!problems.name || undefined}
-				aria-describedby={problems.name ? 'split-name-problem' : undefined}
-				class="-mx-3 -my-1 block w-[calc(100%+1.5rem)] resize-none overflow-hidden rounded-xl bg-transparent px-3 pt-1 pb-1.5 text-[36px] leading-none font-semibold tracking-display transition-colors duration-150 ease-out field-sizing-content placeholder:text-faint-foreground focus-visible:bg-muted focus-visible:outline-none lg:w-auto lg:max-w-160 lg:min-w-[4ch] lg:px-4 lg:text-center lg:text-[40px] lg:leading-[1.05] lg:tracking-[-0.05em]"
+				class="-mx-3 -my-1 block w-[calc(100%+1.5rem)] resize-none overflow-hidden rounded-xl bg-transparent px-3 pt-1 pb-1.5 text-[36px] leading-none font-semibold tracking-display transition-colors duration-150 ease-out field-sizing-content placeholder:text-faint-foreground focus-visible:bg-muted aria-invalid:placeholder:text-destructive/60 focus-visible:outline-none lg:w-auto lg:max-w-160 lg:min-w-[4ch] lg:px-4 lg:text-center lg:text-[40px] lg:leading-[1.05] lg:tracking-[-0.05em]"
 				onkeydown={(event) => {
 					if (event.key !== 'Enter') return;
 					event.preventDefault();
@@ -257,9 +263,6 @@
 					if (!split) node.focus();
 				}}
 			></textarea>
-			{#if problems.name}
-				<p id="split-name-problem" class="mt-2 text-xs text-destructive">{problems.name}</p>
-			{/if}
 		</div>
 
 		<div class="flex w-full gap-2 md:w-auto">
@@ -291,7 +294,7 @@
 							rows="1"
 							bind:value={() => draft.days[day].title, (text) => (draft.days[day].title = oneLine(text))}
 							maxlength="40"
-							placeholder={lifts.length ? 'Name it' : 'Rest'}
+							placeholder={lifts.length ? 'Day name' : 'Rest'}
 							autocomplete="off"
 							autocapitalize="words"
 							enterkeyhint="next"
@@ -308,21 +311,7 @@
 						></textarea>
 					{/key}
 				</div>
-				<dl
-					class={[
-						'col-start-2 row-span-2 row-start-1 flex gap-5 self-end lg:col-start-1 lg:row-span-1 lg:row-start-auto lg:mt-5 lg:mb-8 lg:gap-6',
-						!lifts.length && '[&_dd]:text-faint-foreground'
-					]}
-				>
-					{#each [{ term: 'lifts', value: lifts.length }, { term: 'sets', value: totalSets(draft.days[day]) }] as total (total.term)}
-						<div class="flex flex-col-reverse items-end gap-1 lg:flex-row-reverse lg:items-baseline lg:justify-end lg:gap-1.5">
-							<dt class="text-xs font-label text-muted-foreground lg:text-sm lg:tracking-[-0.01em]">{total.term}</dt>
-							<dd class="text-[28px] font-semibold tracking-[-0.04em] transition-colors duration-180 ease-out lg:text-[40px]">
-								<Roll value={total.value} />
-							</dd>
-						</div>
-					{/each}
-				</dl>
+				<DayTotals day={draft.days[day]} />
 			</div>
 			<Week
 				days={draft.days}
@@ -336,11 +325,12 @@
 			{#key day}
 				<div class="col-start-1 row-start-1" in:fly={{ x: dir * 12, duration: ms(300), delay: ms(100) }} out:fly={{ x: dir * -8, duration: ms(100) }}>
 					{#if lifts.length}
-						<ul class="grid grid-cols-[minmax(0,1fr)]" onpointerleave={() => (pointed = null)}>
+						<ul class="grid grid-cols-[minmax(0,1fr)] hairlines-3" onpointerleave={() => (pointed = null)}>
 							{#each lifts as lift, i (lift.id)}
-								{@const held = dragging?.id === lift.id}
-								{@const shown = held || open === lift.id}
-								{@const problem = problems[`days.${day}.exercises.${i}.name`] ?? problems[`days.${day}.exercises.${i}.reps`]}
+								{const held = $derived(dragging?.id === lift.id)}
+								{const shown = $derived(held || open === lift.id)}
+								{const nameProblem = $derived(problems[`days.${day}.exercises.${i}.name`])}
+								{const repsProblem = $derived(problems[`days.${day}.exercises.${i}.reps`])}
 								<li
 									class={['group relative rounded-lg bg-card', held && 'z-10 scale-[1.02] shadow-floating']}
 									style:translate={held ? `0 ${dragging?.y}px` : undefined}
@@ -358,7 +348,8 @@
 											autocomplete="off"
 											autocapitalize="words"
 											enterkeyhint="next"
-											aria-invalid={!!problems[`days.${day}.exercises.${i}.name`] || undefined}
+											aria-invalid={!!nameProblem || undefined}
+											aria-describedby={nameProblem ? `problem-${lift.id}` : undefined}
 											class="h-13 min-w-0 flex-1 scroll-my-28 bg-transparent font-label text-base tracking-[-0.01em] outline-none placeholder:text-faint-foreground md:text-sm"
 											onfocus={() => (open = lift.id)}
 											onkeydown={(event) => onenter(event, i)}
@@ -392,8 +383,8 @@
 											<GripVerticalIcon />
 										</button>
 									</div>
-									{#if problem}
-										<p class="-mt-2 px-3 pb-3 text-xs text-destructive">{problem}</p>
+									{#if nameProblem || repsProblem}
+										<p id="problem-{lift.id}" class="-mt-2 px-3 pb-3 text-xs text-destructive">{nameProblem ?? repsProblem}</p>
 									{/if}
 									{#if open === lift.id}
 										<div transition:slide={{ duration: ms(200), easing: cubicOut }}>
@@ -411,14 +402,16 @@
 														autocapitalize="off"
 														spellcheck="false"
 														enterkeyhint="next"
-														aria-invalid={!!problems[`days.${day}.exercises.${i}.reps`] || undefined}
+														aria-invalid={!!repsProblem || undefined}
+														aria-describedby={repsProblem && !nameProblem ? `problem-${lift.id}` : undefined}
 														size={Math.max(lift.reps.length, 2)}
 														class="min-w-[2ch] scroll-my-28 bg-transparent text-right text-base outline-none field-sizing-content placeholder:text-faint-foreground md:text-sm"
 														onkeydown={(event) => onenter(event, i)}
 													/>
 													<span class="text-muted-foreground">reps</span>
 												</label>
-												<Button variant="quiet" class="justify-self-start" onclick={() => remove(i)}>Remove</Button>
+												<!-- on a phone its text lines up with the lift's name -->
+												<Button variant="quiet" class="justify-self-start max-md:-ml-3 max-md:px-3" onclick={() => remove(i)}>Remove</Button>
 											</div>
 										</div>
 									{/if}
@@ -481,7 +474,7 @@
 		<Dialog.Content showCloseButton={false} interactOutsideBehavior={deleting ? 'ignore' : 'close'}>
 			<Dialog.Header>
 				<Dialog.Title>Delete this split?</Dialog.Title>
-				<Dialog.Description>It is gone for good, and anyone following it loses it.</Dialog.Description>
+				<Dialog.Description>Deleted for good. Followers lose it too.</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer>
 				<Dialog.Close>
@@ -496,24 +489,3 @@
 		</Dialog.Content>
 	</Dialog.Root>
 {/if}
-
-<style>
-	/* rows rest on hairlines inset to the text, which give way beside the row under the pointer */
-	li + li::before {
-		content: '';
-		position: absolute;
-		z-index: 1;
-		top: 0;
-		inset-inline: 0.75rem;
-		height: 1px;
-		background: var(--border);
-		transition: opacity 150ms var(--ease-out);
-		pointer-events: none;
-	}
-	@media (hover: hover) {
-		li:hover::before,
-		li:hover + li::before {
-			opacity: 0;
-		}
-	}
-</style>

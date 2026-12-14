@@ -6,7 +6,7 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import Avatar from '#lib/components/avatar.svelte';
 	import Week from '#lib/components/week.svelte';
-	import { trainingDays, type Day } from '#lib/split.ts';
+	import { plural, trainingDays, type Day } from '#lib/split.ts';
 
 	let {
 		split,
@@ -37,14 +37,14 @@
 		<span class="mt-auto flex items-center gap-2 text-xs leading-none text-muted-foreground">
 			{#if byline}
 				<Avatar person={owner} class="hidden size-[26px] md:flex" />
-				<span class="truncate">{owner.username}</span>
+				<span class="truncate">@{owner.username}</span>
 			{/if}
-			<span class={['shrink-0', byline && 'ml-auto']}>{count} {count === 1 ? 'day' : 'days'}</span>
+			<span class={['shrink-0', byline && 'ml-auto']}>{count ? `${count} ${plural(count, 'day')}` : 'No training days'}</span>
 			{#if split.followers > 0}
 				<span class="inline-flex shrink-0 items-center gap-1" title="Followers">
 					<UsersIcon class="size-3.5 text-faint-foreground" aria-hidden="true" />
 					<span class="font-mono tabular-nums">{split.followers}</span>
-					<span class="sr-only">followers</span>
+					<span class="sr-only">{plural(split.followers, 'follower')}</span>
 				</span>
 			{/if}
 		</span>

@@ -14,7 +14,7 @@
 	const over = $derived(workout.allDone || workout.finished);
 </script>
 
-<ul class={['grid grid-cols-[minmax(0,1fr)]', lined && 'lined']} aria-label="Lifts">
+<ul class={['grid grid-cols-[minmax(0,1fr)]', lined && 'hairlines-4']} aria-label="Lifts">
 	{#each workout.exercises as exercise, i (exercise.id)}
 		{const done = $derived(workout.doneOf(exercise))}
 		{const current = $derived(i === workout.current && !over)}
@@ -76,28 +76,5 @@
 	.dot[data-done] {
 		background: var(--foreground);
 		box-shadow: none;
-	}
-
-	/* hairlines inset to the text, giving way beside the current row and the row under the pointer */
-	.lined li + li::before {
-		content: '';
-		position: absolute;
-		z-index: 1;
-		top: 0;
-		inset-inline: 1rem;
-		height: 1px;
-		background: var(--border);
-		transition: opacity 150ms var(--ease-out);
-		pointer-events: none;
-	}
-	.lined li[data-current]::before,
-	.lined li[data-current] + li::before {
-		opacity: 0;
-	}
-	@media (hover: hover) {
-		.lined li:hover::before,
-		.lined li:hover + li::before {
-			opacity: 0;
-		}
 	}
 </style>

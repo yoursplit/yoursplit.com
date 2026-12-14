@@ -5,7 +5,7 @@
 	import SplitCard from '#lib/components/split-card.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { emptyWeek } from '#lib/split.ts';
+	import { emptyWeek, plural } from '#lib/split.ts';
 	import { getProfile } from '#lib/splits.remote.ts';
 	import type { PageProps } from './$types';
 
@@ -15,7 +15,7 @@
 	const title = $derived(`${profile.name} (@${profile.username})`);
 	const description = $derived(
 		profile.splits.length
-			? `${profile.splits.length} weekly workout ${profile.splits.length === 1 ? 'split' : 'splits'} by ${profile.name}.`
+			? `${profile.splits.length} weekly workout ${plural(profile.splits.length, 'split')} by ${profile.name}.`
 			: `${profile.name} on YourSplit.`
 	);
 	const url = $derived(new URL(`/${profile.username}`, page.url.origin).href);
@@ -26,7 +26,6 @@
 	<meta name="description" content={description} />
 	<link rel="canonical" href={url} />
 	<meta property="og:type" content="profile" />
-	<meta property="og:site_name" content="YourSplit" />
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />

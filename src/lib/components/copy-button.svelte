@@ -14,15 +14,15 @@
 	let {
 		url,
 		label = 'Share',
-		iconOnly = false,
+		labelClass,
 		variant = 'secondary',
 		size = 'default',
 		class: className
 	}: {
 		url: string;
 		label?: string;
-		/** Draw the icon alone; the label becomes the accessible name. */
-		iconOnly?: boolean;
+		/** `sr-only` draws the icon alone, `max-md:sr-only` on phones only. */
+		labelClass?: string;
 		variant?: ButtonVariant;
 		size?: ButtonSize;
 		class?: string;
@@ -50,13 +50,13 @@
 	};
 </script>
 
-<Button {variant} {size} class={className} onclick={copy} aria-label={iconOnly ? (copied ? 'Copied' : label) : undefined}>
+<Button {variant} {size} class={className} onclick={copy}>
 	<!-- both labels share one cell while they swap, so the button never jumps -->
 	<span class="grid">
 		{#key copied}
 			<span class="col-start-1 row-start-1 inline-flex items-center justify-center gap-2" in:swap={{ y: 6 }} out:swap={{ y: -6 }}>
 				{#if copied}<CheckIcon />{:else}<LinkIcon />{/if}
-				{#if !iconOnly}{copied ? 'Copied' : label}{/if}
+				<span class={labelClass}>{copied ? 'Copied' : label}</span>
 			</span>
 		{/key}
 	</span>
