@@ -40,6 +40,14 @@ Most of this tech stack had a recent major version, so your training data is lik
 - Better Auth, configured in `src/lib/server/auth.ts`. Google is the only way to sign in.
 - Email and password is enabled in development only, for `/dev/login?as=<name>`, so the app can be run and tested without Google credentials. Keep everything under `src/routes/dev` behind the `dev` check.
 
+## Deployment
+
+- The app runs on Cloudflare Workers through `@sveltejs/adapter-cloudflare`. The Worker is described in `cloudflare.config.ts` and managed with the Cloudflare CLI, `cf`. There is no Wrangler config: do not add one.
+- Three workflows in `.github/workflows`: `deploy-production.yml` migrates the production database and deploys on every push to `main`, so whatever lands on `main` goes live. `deploy-preview.yml` checks and builds every pull request and gives one from this repository a preview Worker on its own Neon branch, copied from production. `cleanup-preview.yml` deletes both when the pull request closes.
+- A migration is applied before the code that needs it is deployed, and a preview database starts as a copy of production. Write migrations that the code already running can live with.
+- An environment variable is declared in three places: `src/env.ts`, `cloudflare.config.ts` and `.env.example`. The Cloudflare one is not optional: a Worker is only given the variables listed there. Its production value is a secret on the Worker. A build has no secrets, which is why `src/env.ts` gives each one a stand-in while building.
+- Server code runs in a Worker: no file system, and nothing random, timed or fetched while a module loads. Do that work inside a function. `npm run build` then `npm run preview` runs the built Worker locally and shows such mistakes.
+
 ## Git Commits & Branches
 
 - Do not add the coding agent as a co-author on commits: no `Co-Authored-By` trailers, "Generated with" lines, or similar AI attribution in commit messages, branch names, PR titles or PR descriptions.

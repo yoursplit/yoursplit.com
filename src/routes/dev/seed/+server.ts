@@ -10,9 +10,12 @@ import type { RequestHandler } from './$types';
 
 /** Sample data for local development: opening /dev/seed fills an empty database with a few splits. */
 
+// Counted, not random: a Worker may not make random values while a module loads.
+let exercises = 0;
+
 const day = (title: string, ...lifts: [name: string, sets: number, reps: string][]): Day => ({
 	title,
-	exercises: lifts.map(([name, sets, reps]) => ({ id: crypto.randomUUID(), name, sets, reps }))
+	exercises: lifts.map(([name, sets, reps]) => ({ id: `seed-${exercises++}`, name, sets, reps }))
 });
 
 const rest = day('');

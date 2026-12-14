@@ -11,6 +11,7 @@ Build your weekly workout split and share it with a link.
 - **[Better Auth](https://better-auth.com)** - authentication (Google sign-in)
 - **[Drizzle ORM](https://orm.drizzle.team)** - database queries and migrations
 - **[Neon](https://neon.com)** - serverless Postgres
+- **[Cloudflare Workers](https://workers.cloudflare.com)** - hosting
 
 ## Getting Started
 
@@ -37,6 +38,8 @@ npm run dev
 
 You do not need Google credentials to work on the app. In development, opening `/dev/login?as=alice` signs you in as a test user called alice (any name works), and `/dev/seed` fills an empty database with a few sample splits. Neither route exists in a production build.
 
+`npm run dev` runs the app in Node. To run the built app the way it is deployed, in Cloudflare's local Workers runtime, use `npm run build` and then `npm run preview`.
+
 ## Changing the Database
 
 The schema lives in `src/lib/server/db/schema.ts`. Change it, then generate a migration, commit it and apply it:
@@ -47,3 +50,34 @@ npm run db:migrate
 ```
 
 The auth tables in `auth.schema.ts` are generated from the Better Auth config. After changing that config, run `npm run auth:schema` before `npm run db:generate`.
+
+## Deploying
+
+The app runs on [Cloudflare Workers](https://workers.cloudflare.com). The Worker is described in `cloudflare.config.ts` and managed with the [Cloudflare CLI](https://developers.cloudflare.com/cf/), `cf`, which replaces Wrangler.
+
+Three workflows do the work:
+
+| Workflow | When | What |
+| --- | --- | --- |
+| `Deploy production` | A push to `main` | Applies new database migrations to production, then deploys. |
+| `Deploy preview` | A pull request is opened or updated | Checks and builds it. A pull request from a branch of this repository also gets a [preview](https://developers.cloudflare.com/workers/previews/): its own copy of the Worker on its own [Neon branch](https://neon.com/docs/guides/branching-github-actions), copied from production, with the pull request's migrations applied. GitHub shows it on the pull request as a deployment, with a link. |
+| `Cleanup preview` | A pull request is closed | Deletes its preview and its database branch. |
+
+A pull request from a fork is checked and built but gets no preview, because it gets no secrets. Nobody can sign in on a preview yet: Google only redirects to the production address.
+
+They need this in the repository settings:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | A Cloudflare API token that can edit Workers. |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | The Cloudflare account the Worker lives in. |
+| `NEON_API_KEY` | Secret | A Neon API key for the project. |
+| `NEON_PROJECT_ID` | Variable | The Neon project. |
+| `DATABASE_URL` | Secret of the `production` environment | The production database, for migrations. Limit that environment to `main`, so a pull request cannot read it. |
+| `BETTER_AUTH_SECRET` | Secret of the `preview` environment | A random string for previews, different from production's. |
+
+In production the Worker reads the same five variables as `.env`. They are set once on the Worker as secrets, not in the repository:
+
+```sh
+npx cf workers secrets update ORIGIN --worker yoursplit --text "https://yoursplit.com"
+```

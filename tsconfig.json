@@ -10,6 +10,7 @@
 	"include": [
 		"src",
 		"vite.config.ts",
-		"drizzle.config.ts"
+		"drizzle.config.ts",
+		"cloudflare.config.ts"
 	]
 }

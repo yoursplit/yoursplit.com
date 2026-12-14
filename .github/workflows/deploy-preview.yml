@@ -1,0 +1,87 @@
+name: Deploy preview
+
+# Every pull request is checked and built. One from a branch of this repository also gets a
+# preview: its own copy of the Worker, on its own branch of the database.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+# Shared with the cleanup workflow, so closing a pull request stops a deploy that is still running.
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+env:
+  CF_SEND_TELEMETRY: 'false'
+  PREVIEW_NAME: pr-${{ github.event.number }}
+  # <preview name>-<Worker name>.<account subdomain>.workers.dev
+  PREVIEW_URL: https://pr-${{ github.event.number }}-yoursplit.bodoku.workers.dev
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx cf build
+      - run: npx cf deploy --prebuilt --dry-run
+
+  preview:
+    needs: check
+    # A pull request from a fork gets no secrets, so it gets no preview.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Shows the preview on the pull request, with a link to it.
+    environment:
+      name: preview
+      url: ${{ env.PREVIEW_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+
+      # Neon removes the branch by itself after two weeks if the cleanup workflow never runs.
+      - run: echo "EXPIRES_AT=$(date -u --date '+14 days' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_ENV"
+      - id: database
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: preview/${{ env.PREVIEW_NAME }}
+          parent_branch: production
+          expires_at: ${{ env.EXPIRES_AT }}
+
+      # The pull request's own migrations, on its own branch of the database.
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ steps.database.outputs.db_url }}
+
+      # The preview's secrets. JSON, so nothing in a value is expanded.
+      - run: >
+          jq -n '{DATABASE_URL: env.DATABASE_URL, ORIGIN: env.PREVIEW_URL,
+          BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: ""}'
+          > "$RUNNER_TEMP/secrets.json"
+        env:
+          DATABASE_URL: ${{ steps.database.outputs.db_url }}
+          # The preview environment's own secret, not production's.
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+
+      - run: npx cf previews deploy --preview-name "$PREVIEW_NAME" --secrets-file "$RUNNER_TEMP/secrets.json"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Fails the run if the preview does not answer at the address it was told it has.
+      - run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$PREVIEW_URL/login"
+

@@ -1,0 +1,40 @@
+name: Cleanup preview
+
+# Closing a pull request, merged or not, deletes its preview and its branch of the database.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+# Shared with the preview workflow: this cancels a deploy that is still running, then cleans up.
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: 'false'
+      PREVIEW_NAME: pr-${{ github.event.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx cf previews delete "$PREVIEW_NAME" --worker yoursplit --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Runs even if there was no preview to delete.
+      - if: always()
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: preview/${{ env.PREVIEW_NAME }}
