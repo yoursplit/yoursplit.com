@@ -9,11 +9,11 @@ const RESERVED = new Set([
 /** 3 to 30 lowercase letters, digits or hyphens, starting and ending with a letter or digit. */
 export const isUsername = (s: string) => /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(s) && !RESERVED.has(s);
 
-/** "Zoë Okafor" -> "zoe-okafor". Used for usernames and split slugs. */
+/** "Zoë Okafor" -> "zoe-okafor", "Boden's Split" -> "bodens-split". Used for usernames and split slugs. */
 export const slugify = (s: string, max = 60) =>
 	s
 		.normalize('NFKD')
-		.replace(/\p{M}/gu, '')
+		.replace(/[\p{M}'’]/gu, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '')

@@ -30,9 +30,9 @@
 		exercises: lifts.map(([name, sets, reps]) => ({ id: `${title} ${name}`, name, sets, reps }))
 	});
 	const demo = {
-		name: '6-Day PPL for Hypertrophy',
+		name: "Boden's Split",
 		// an example address: the page shows and copies it, and never links to it
-		path: '/sam-lifts/6-day-ppl-for-hypertrophy',
+		path: '/boden/bodens-split',
 		rest: "Walk 8-10k steps. That's the whole assignment.",
 		days: [
 			day('Push A', [['Bench Press', 4, '6'], ['Shoulder Press', 3, '8'], ['Incline Press', 3, '10'], ['Lateral Raise', 4, '12'], ['Triceps Extension', 3, '12'], ['Cable Fly', 2, '15']]),
