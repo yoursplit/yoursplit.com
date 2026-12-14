@@ -1,130 +1,49 @@
 # [yoursplit.com](https://yoursplit.com)
 
-Create, save, and share workout routines.
+Build your weekly workout split and share it with a link.
 
-## Tech stack
+## Tech Stack
 
-- **[Svelte](https://svelte.dev)** - frontend framework
-- **[SvelteKit](https://svelte.dev/docs/kit)** - full-stack framework
-- **[Tailwind CSS](https://tailwindcss.com)** - CSS framework
-- **[shadcn-svelte](https://www.shadcn-svelte.com)** - UI components
-- **[Supabase](https://supabase.com)** - auth, database, backend as a service
-- **[Cloudflare Workers](https://developers.cloudflare.com/workers/)** - deployment
+- **[Svelte](https://svelte.dev)** (Svelte 5) - frontend framework
+- **[SvelteKit](https://svelte.dev/docs/kit)** (SvelteKit 3) - full-stack framework
+- **[Tailwind CSS](https://tailwindcss.com)** (Tailwind 4) - styling
+- **[shadcn-svelte](https://shadcn-svelte.com)** - UI components (built on **[bits-ui](https://bits-ui.com)**)
+- **[Better Auth](https://better-auth.com)** - authentication (Google sign-in)
+- **[Drizzle ORM](https://orm.drizzle.team)** - database queries and migrations
+- **[Neon](https://neon.com)** - serverless Postgres
 
-## Developing
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/en/download) (latest LTS version recommended)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop) (latest version recommended)
-
-### Installing dependencies
-
-Install dependencies with
+## Getting Started
 
 ```sh
-npm install
+npm i
+cp .env.example .env
 ```
 
-### Starting the development server
+Fill in `.env`:
 
-#### Supabase dev environment
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | A [Neon](https://neon.com) connection string. Use your own project, or your own branch of a shared one. |
+| `ORIGIN` | `http://localhost:5173` |
+| `BETTER_AUTH_SECRET` | Any long random string, for example from `openssl rand -base64 32`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional locally. A [Google OAuth client](https://www.better-auth.com/docs/authentication/google) with the redirect URI `http://localhost:5173/api/auth/callback/google`. |
 
-To start the Supabase development environment, run:
-
-```sh
-npx supabase start
-```
-
-You can view the local Supabase dashboard at [http://127.0.0.1:54323](http://127.0.0.1:54323)
-
-#### Environment variables
-
-Create a `.env` file in the root of your project using the provided `.env.example` as a template.
-
-After starting the Supabase development environment, it will print out your local credentials. Update the `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` variables in your `.env` file with the corresponding values.
-
-Update the `GROQ_API_KEY` variable in your `.env` file with your [Groq API key](https://console.groq.com/keys).
-
-#### SvelteKit dev server
-
-To start the SvelteKit development server, run:
+Then create the tables and start the app:
 
 ```sh
+npm run db:migrate
 npm run dev
 ```
 
-You can view your app at [http://localhost:5173](http://localhost:5173)
+You do not need Google credentials to work on the app. In development, opening `/dev/login?as=alice` signs you in as a test user called alice (any name works), and `/dev/seed` fills an empty database with a few sample splits. Neither route exists in a production build.
 
-#### Notes
+## Changing the Database
 
-To sign in in the development environment, create a user in the local Supabase dashboard and go to [http://localhost:5173/login/dev](http://localhost:5173/login/dev)
-
-To stop the Supabase development environment, run:
+The schema lives in `src/lib/server/db/schema.ts`. Change it, then generate a migration, commit it and apply it:
 
 ```sh
-npx supabase stop
+npm run db:generate
+npm run db:migrate
 ```
 
-To stop the Supabase development environment and remove all data, run:
-
-```sh
-npx supabase stop --no-backup
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-## Deploying
-
-### Create a Supabase project
-
-If you want to deploy your own instance of the app, first create a project on [Supabase](https://supabase.com).
-
-Go to Project Settings > General and copy the Project ID.
-
-### Push the database schema
-
-Log in to the Supabase CLI:
-
-```sh
-npx supabase login
-```
-
-Link your local project to your Supabase project:
-
-```sh
-npx supabase link --project-ref <your-project-id>
-```
-
-Push the database schema to your Supabase project:
-
-```sh
-npx supabase db push
-```
-
-### Production environment variables
-
-In your Supabase project, from the Project Overview page, under the name, click Copy > Project URL.
-Under Project Settings > API Keys page, copy the publishable key.
-
-Get the `GROQ_API_KEY` from [Groq Console](https://console.groq.com/keys).
-
-### Deployment
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
-
-Deploy your app to your target environment (e.g. [Cloudflare Workers](https://workers.cloudflare.com)) with the appropriate environment variables set.
-
-### Notes
-
-Don't forget to update the Site URL in your Supabase project under Authentication > URL Configuration to match the URL of your deployed app.
-
-To set up Google OAuth, follow the instructions in the [Supabase documentation](https://supabase.com/docs/guides/auth/social-login/auth-google)
+The auth tables in `auth.schema.ts` are generated from the Better Auth config. After changing that config, run `npm run auth:schema` before `npm run db:generate`.

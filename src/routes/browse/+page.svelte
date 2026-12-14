@@ -1,335 +1,196 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import type { PageProps } from './$types';
-  import Seo from '$lib/components/seo.svelte';
-  import WorkoutCard from '$lib/components/workout-card.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import * as Pagination from '$lib/components/ui/pagination';
-  import { WORKOUT_DIFFICULTY_FILTER_OPTIONS, WORKOUT_TYPE_FILTER_OPTIONS } from '$lib/constants';
-  import FilterIcon from '@lucide/svelte/icons/filter';
-  import GaugeIcon from '@lucide/svelte/icons/gauge';
-  import UsersIcon from '@lucide/svelte/icons/users';
-  import SearchIcon from '@lucide/svelte/icons/search';
-  import XIcon from '@lucide/svelte/icons/x';
+	import { cubicOut } from 'svelte/easing';
+	import { flip } from 'svelte/animate';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { scale } from 'svelte/transition';
+	import { toast } from 'svelte-sonner';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import SplitCard from '#lib/components/split-card.svelte';
+	import SplitFeature from '#lib/components/split-feature.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { browse } from '#lib/splits.remote.ts';
 
-  let { data }: PageProps = $props();
+	const FILTERS = [undefined, 3, 4, 5, 6];
+	const daysIn = (param: string | null) => FILTERS.find((n) => n && String(n) === param);
 
-  const workoutTypeOptions = WORKOUT_TYPE_FILTER_OPTIONS;
-  const workoutDifficultyOptions = WORKOUT_DIFFICULTY_FILTER_OPTIONS;
+	// The URL decides what is shown. Until a new search arrives, the old results stay on screen.
+	const search = $derived(page.url.searchParams.get('q') ?? '');
+	const days = $derived(daysIn(page.url.searchParams.get('days')));
+	const first = $derived(await browse({ search, days }));
 
-  let searchText = $state(data.search ?? '');
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+	// The controls answer at once and write to the URL; they only follow it when the URL changes
+	// some other way (a link, Back), so a slow result never overwrites what is being typed.
+	let text = $state(page.url.searchParams.get('q') ?? '');
+	let picked = $state(daysIn(page.url.searchParams.get('days')));
+	afterNavigate(({ type, to }) => {
+		if (type === 'goto' || !to) return;
+		text = to.url.searchParams.get('q') ?? '';
+		picked = daysIn(to.url.searchParams.get('days'));
+	});
 
-  $effect(() => {
-    const fromData = data.search ?? '';
-    if (debounceTimer === null) {
-      searchText = fromData;
-    }
-  });
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	function show(delay = 0) {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			const params = new URLSearchParams();
+			if (text.trim()) params.set('q', text.trim());
+			if (picked) params.set('days', String(picked));
+			goto(params.size ? `/browse?${params}` : '/browse', { replace: true, reset: false });
+		}, delay);
+	}
 
-  const browseHref = (
-    page: number,
-    workoutType: string | null = data.workoutType,
-    workoutDifficulty: string | null = data.workoutDifficulty,
-    workoutSearch: string | null = data.search,
-    followingOnly: boolean = data.followingOnly,
-  ) => {
-    const params = new URLSearchParams();
+	let field = $state<HTMLInputElement | null>(null);
+	function clear() {
+		text = '';
+		picked = undefined;
+		show();
+		field?.focus();
+	}
 
-    if (workoutType) {
-      params.set('type', workoutType);
-    }
+	// Load more appends the next page here; a new first page (another search) starts the list over.
+	// `added` is where the last appended page begins, so only its cards arrive one after another.
+	let list = $derived({ splits: first.splits, more: first.more, page: 0, added: first.splits.length });
+	let loading = $state(false);
 
-    if (workoutDifficulty) {
-      params.set('difficulty', workoutDifficulty);
-    }
+	async function loadMore() {
+		const at = list;
+		loading = true;
+		try {
+			const next = await browse({ search, days, page: at.page + 1 });
+			if (list !== at) return;
+			// a split published since the first page would otherwise show twice
+			const seen = new Set(at.splits.map((split) => split.id));
+			list = {
+				splits: [...at.splits, ...next.splits.filter((split) => !seen.has(split.id))],
+				more: next.more,
+				page: at.page + 1,
+				added: at.splits.length
+			};
+		} catch {
+			toast.error('Could not load more splits');
+		} finally {
+			loading = false;
+		}
+	}
 
-    if (workoutSearch) {
-      params.set('search', workoutSearch);
-    }
+	// With no search and no filter, the most followed split opens the page, larger; the grid has the rest.
+	const lead = $derived(!search && !days && list.splits.length ? 1 : 0);
+	const feature = $derived(lead ? list.splits[0] : undefined);
+	const grid = $derived(list.splits.slice(lead));
 
-    if (followingOnly) {
-      params.set('following', 'true');
-    }
-
-    if (page > 1) {
-      params.set('page', String(page));
-    }
-
-    const query = params.toString();
-    return query ? `/browse?${query}` : '/browse';
-  };
-
-  const handlePageChange = async (nextPage: number) => {
-    if (nextPage === data.page) {
-      return;
-    }
-
-    await goto(browseHref(nextPage), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
-
-  const handleTypeFilterChange = async (nextType: string | null) => {
-    if (nextType === data.workoutType) {
-      return;
-    }
-
-    await goto(browseHref(1, nextType, data.workoutDifficulty, data.search, data.followingOnly), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
-
-  const handleDifficultyFilterChange = async (nextDifficulty: string | null) => {
-    if (nextDifficulty === data.workoutDifficulty) {
-      return;
-    }
-
-    await goto(browseHref(1, data.workoutType, nextDifficulty, data.search, data.followingOnly), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
-
-  const handleFollowingFilterChange = async (nextFollowingOnly: boolean) => {
-    if (nextFollowingOnly === data.followingOnly) {
-      return;
-    }
-
-    await goto(browseHref(1, data.workoutType, data.workoutDifficulty, data.search, nextFollowingOnly), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
-
-  const runSearch = async (nextSearchText: string) => {
-    const nextSearch = nextSearchText.trim() || null;
-
-    if (nextSearch === data.search) {
-      return;
-    }
-
-    await goto(browseHref(1, data.workoutType, data.workoutDifficulty, nextSearch, data.followingOnly), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
-
-  const handleSearchInput = (event: Event) => {
-    const target = event.currentTarget;
-    if (!(target instanceof HTMLInputElement)) {
-      return;
-    }
-
-    searchText = target.value;
-
-    if (debounceTimer !== null) {
-      clearTimeout(debounceTimer);
-    }
-    debounceTimer = setTimeout(() => {
-      debounceTimer = null;
-      runSearch(searchText);
-    }, 300);
-  };
-
-  const handleSearchSubmit = async (event: Event) => {
-    event.preventDefault();
-
-    if (debounceTimer !== null) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
-
-    await runSearch(searchText);
-  };
-
-  const clearSearch = async () => {
-    if (debounceTimer !== null) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
-
-    searchText = '';
-
-    if (!data.search) {
-      return;
-    }
-
-    await goto(browseHref(1, data.workoutType, data.workoutDifficulty, null, data.followingOnly), {
-      keepFocus: true,
-      noScroll: true,
-    });
-  };
+	const motion = $derived(!prefersReducedMotion.current);
 </script>
 
-<Seo title="Browse" />
+<svelte:head>
+	<title>Browse splits · YourSplit</title>
+	<meta name="description" content="Weekly workout splits people have built and shared. Find one by name or by days a week." />
+	<link rel="canonical" href={new URL('/browse', page.url.origin).href} />
+</svelte:head>
 
-<div class="my-6 flex flex-col items-center gap-8 sm:my-8 sm:gap-12">
-  <div class="flex w-full max-w-5xl flex-col gap-5 rounded-4xl border border-border bg-card p-5 text-left shadow-lg sm:p-8">
-    <div>
-      <p class="mb-2 text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">Routine library</p>
-      <h1 class="text-3xl font-black tracking-tight text-foreground sm:text-5xl">
-        Discover Your Next <span class="text-primary">Workout</span>
-      </h1>
-      <p class="mt-3 max-w-2xl text-base font-semibold leading-7 text-muted-foreground sm:text-lg">
-        Browse community-created workout routines and start your fitness journey today
-      </p>
-    </div>
+<main class="mx-auto max-w-316 px-3 pt-1 pb-24 md:px-8 md:pt-3">
+	<h1 class="sr-only">Browse splits</h1>
 
-    <form class="mt-4 flex w-full max-w-xl items-center gap-2" onsubmit={handleSearchSubmit}>
-      <Input
-        name="search"
-        type="search"
-        value={searchText}
-        oninput={handleSearchInput}
-        placeholder="Search routine, exercise, or creator"
-        aria-label="Search workouts"
-        class="min-w-0 flex-1"
-      />
-      <Button type="submit" size="icon" class="sm:hidden" aria-label="Search">
-        <SearchIcon class="size-4" />
-      </Button>
-      <Button type="submit" class="hidden sm:inline-flex">
-        <SearchIcon class="size-4" />
-        Search
-      </Button>
-      {#if data.search}
-        <Button type="button" variant="outline" size="icon" class="sm:hidden" aria-label="Clear search" onclick={clearSearch}>
-          <XIcon class="size-4" />
-        </Button>
-        <Button type="button" variant="outline" class="hidden sm:inline-flex" onclick={clearSearch}>Clear</Button>
-      {/if}
-    </form>
+	<form
+		role="search"
+		action="/browse"
+		class="flex flex-col gap-2 pb-3 md:flex-row md:items-center md:justify-between md:gap-3 md:pb-6"
+		onsubmit={(event) => {
+			event.preventDefault();
+			show();
+		}}
+	>
+		<div
+			role="radiogroup"
+			aria-label="Days a week"
+			class="relative grid h-12 shrink-0 auto-cols-fr grid-flow-col rounded-full bg-muted p-1 shadow-well md:h-10"
+		>
+			<!-- the raised pill slides under the picked option -->
+			<span
+				class="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full bg-raised shadow-raised transition-[translate] duration-300 ease-spring"
+				style:translate="{FILTERS.indexOf(picked) * 100}% 0"
+			></span>
+			{#each FILTERS as n (n ?? 'all')}
+				<label
+					class="relative grid cursor-pointer touch-manipulation place-items-center rounded-full px-4 text-sm font-label tracking-[-0.01em] whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out select-none hover:text-foreground has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring md:px-3.5"
+				>
+					<input
+						type="radio"
+						name="days"
+						value={n ?? ''}
+						checked={picked === n}
+						class="sr-only"
+						onchange={() => {
+							picked = n;
+							show();
+						}}
+					/>
+					{n ? `${n} days` : 'All'}
+				</label>
+			{/each}
+		</div>
 
-    <div class="flex w-full flex-col items-start gap-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-muted-foreground text-sm font-bold flex items-center gap-1.5 mr-2">
-          <FilterIcon class="size-4" />
-          Type:
-        </span>
+		<label class="relative max-md:order-first md:w-70">
+			<SearchIcon
+				class="pointer-events-none absolute top-1/2 left-4.5 size-4.5 -translate-y-1/2 stroke-[1.75] text-faint-foreground md:left-3.5 md:size-4"
+				aria-hidden="true"
+			/>
+			<Input
+				name="q"
+				bind:ref={field}
+				bind:value={text}
+				oninput={() => show(200)}
+				placeholder="Search…"
+				aria-label="Search splits"
+				autocomplete="off"
+				enterkeyhint="search"
+				spellcheck={false}
+				class="h-12 rounded-full pl-12 md:h-10 md:pl-10"
+			/>
+		</label>
+	</form>
 
-        {#each workoutTypeOptions as option}
-          <Button
-            type="button"
-            variant={option.value === data.workoutType ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={option.value === data.workoutType}
-            onclick={() => handleTypeFilterChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        {/each}
-      </div>
+	{#if list.splits.length === 0}
+		<div class="grid min-h-[50svh] place-content-center justify-items-center gap-5">
+			<p class="text-xl font-semibold tracking-[-0.02em]">Nothing found</p>
+			{#if search || days}
+				<Button variant="secondary" onclick={clear}>Clear</Button>
+			{/if}
+		</div>
+	{:else}
+		<!-- while a grid card is hovered it is the lit thing, so the feature's lit day cools -->
+		<div class={['group/browse grid gap-2 transition-opacity duration-200 ease-out md:gap-6', $effect.pending() && 'opacity-60']}>
+			{#if feature}
+				<div class="grid group-has-[li>a:hover]/browse:[--lit-heat:0]" in:scale={{ start: 0.96, duration: motion ? 200 : 0, easing: cubicOut }}>
+					<SplitFeature split={feature} />
+				</div>
+			{/if}
+			{#if grid.length}
+				<ul class="grid gap-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+					{#each grid as split, i (split.id)}
+						<!-- new cards scale in; a page brought by Load more arrives 40ms apart, left to right -->
+						<li
+							class="grid"
+							animate:flip={{ duration: motion ? 350 : 0, easing: cubicOut }}
+							in:scale={{ start: 0.96, duration: motion ? 200 : 0, delay: Math.max(0, i + lead - list.added) * 40, easing: cubicOut }}
+						>
+							<SplitCard {split} owner={split.owner} />
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-muted-foreground text-sm font-bold flex items-center gap-1.5 mr-2">
-          <GaugeIcon class="size-4" />
-          Difficulty:
-        </span>
-
-        {#each workoutDifficultyOptions as option}
-          <Button
-            type="button"
-            variant={option.value === data.workoutDifficulty ? 'default' : 'outline'}
-            size="sm"
-            aria-pressed={option.value === data.workoutDifficulty}
-            onclick={() => handleDifficultyFilterChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        {/each}
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-muted-foreground text-sm font-bold flex items-center gap-1.5 mr-2">
-          <UsersIcon class="size-4" />
-          Creator:
-        </span>
-
-        <Button
-          type="button"
-          variant={!data.followingOnly ? 'default' : 'outline'}
-          size="sm"
-          aria-pressed={!data.followingOnly}
-          onclick={() => handleFollowingFilterChange(false)}
-        >
-          Everyone
-        </Button>
-
-        <Button
-          type="button"
-          variant={data.followingOnly ? 'default' : 'outline'}
-          size="sm"
-          aria-pressed={data.followingOnly}
-          onclick={() => handleFollowingFilterChange(true)}
-        >
-          Following
-        </Button>
-      </div>
-    </div>
-
-    <div class="flex items-center justify-between gap-3 border-t border-border pt-4">
-      <p class="text-sm font-bold text-muted-foreground">
-        <span class="text-foreground font-black">{data.totalWorkoutRoutines}</span>
-        {data.totalWorkoutRoutines === 1 ? 'routine' : 'routines'} match your filters
-      </p>
-    </div>
-  </div>
-
-  {#if data.workoutRoutines.length === 0}
-    <div class="flex w-full max-w-5xl flex-col items-center gap-4 rounded-4xl border border-border bg-card px-6 py-12 text-center shadow-md">
-      <div class="flex size-14 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-        <SearchIcon class="size-6" />
-      </div>
-      <h2 class="text-xl font-black text-foreground">No routines found</h2>
-      <p class="max-w-md text-sm font-semibold text-muted-foreground">
-        Try clearing a filter or searching for a different term.
-      </p>
-    </div>
-  {:else}
-    <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
-      {#each data.workoutRoutines as workoutRoutine}
-        <WorkoutCard {...workoutRoutine} />
-      {/each}
-    </div>
-  {/if}
-
-  <div class="w-full flex flex-col items-center gap-3">
-    <Pagination.Root
-      count={data.totalWorkoutRoutines}
-      perPage={data.pageSize}
-      page={data.page}
-      onPageChange={handlePageChange}
-    >
-      {#snippet children({ pages, currentPage })}
-        <Pagination.Content>
-          <Pagination.Item>
-            <Pagination.PrevButton />
-          </Pagination.Item>
-
-          {#each pages as page (page.key)}
-            {#if page.type === 'ellipsis'}
-              <Pagination.Item>
-                <Pagination.Ellipsis />
-              </Pagination.Item>
-            {:else}
-              <Pagination.Item>
-                <Pagination.Link {page} isActive={currentPage === page.value}>
-                  {page.value}
-                </Pagination.Link>
-              </Pagination.Item>
-            {/if}
-          {/each}
-
-          <Pagination.Item>
-            <Pagination.NextButton />
-          </Pagination.Item>
-        </Pagination.Content>
-      {/snippet}
-    </Pagination.Root>
-    <p class="text-sm text-muted-foreground">Page {data.page}</p>
-  </div>
-</div>
+		{#if list.more}
+			<div class="flex justify-center pt-8">
+				<Button variant="secondary" onclick={loadMore} disabled={loading}>
+					{#if loading}<LoaderCircleIcon class="animate-spin" aria-hidden="true" />{/if}
+					More splits
+				</Button>
+			</div>
+		{/if}
+	{/if}
+</main>

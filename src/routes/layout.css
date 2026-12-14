@@ -1,143 +1,347 @@
 @import 'tailwindcss';
-@import "tw-animate-css";
-@import "shadcn-svelte/tailwind.css";
-@import "@fontsource-variable/montserrat";
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The look is ink on paper with one colour. The shadcn tokens keep their meanings: `primary`
+ * is ink (the main button) and `accent` is a hover surface. The one colour is `brand`: it marks
+ * the single lit thing on a screen, and a signed-in person can change it (see the presets below).
+ */
 :root {
-  --background: oklch(0.956 0.025 82);
-  --foreground: oklch(0.22 0.016 68);
-  --card: oklch(0.918 0.035 80);
-  --card-foreground: oklch(0.22 0.016 68);
-  --popover: oklch(0.935 0.03 80);
-  --popover-foreground: oklch(0.22 0.016 68);
-  --primary: oklch(0.488 0.243 264.376);
-  --primary-foreground: oklch(0.985 0.018 86);
-  --secondary: oklch(0.82 0.085 83);
-  --secondary-foreground: oklch(0.22 0.016 68);
-  --muted: oklch(0.88 0.03 80);
-  --muted-foreground: oklch(0.43 0.025 70);
-  --accent: oklch(0.68 0.12 38);
-  --accent-foreground: oklch(0.17 0.012 70);
-  --destructive: oklch(0.5 0.18 28);
-  --border: oklch(0.32 0.018 68);
-  --input: oklch(0.96 0.022 82);
-  --ring: oklch(0.55 0.09 184);
-  --chart-1: oklch(0.49 0.092 184);
-  --chart-2: oklch(0.68 0.12 38);
-  --chart-3: oklch(0.67 0.075 132);
-  --chart-4: oklch(0.78 0.09 83);
-  --chart-5: oklch(0.62 0.08 250);
-  --radius: 1rem;
-  --sidebar: oklch(0.918 0.035 80);
-  --sidebar-foreground: oklch(0.22 0.016 68);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0.018 86);
-  --sidebar-accent: oklch(0.88 0.03 80);
-  --sidebar-accent-foreground: oklch(0.22 0.016 68);
-  --sidebar-border: oklch(0.32 0.018 68);
-  --sidebar-ring: oklch(0.55 0.09 184);
+	--background: #fafafa;
+	--foreground: #171717;
+	--card: #ffffff;
+	--card-foreground: #171717;
+	--popover: #ffffff;
+	--popover-foreground: #171717;
+	--primary: #171717;
+	--primary-foreground: #ffffff;
+	--secondary: rgb(0 0 0 / 4%);
+	--secondary-foreground: #171717;
+	--muted: rgb(0 0 0 / 4%);
+	--muted-foreground: #666666;
+	--accent: rgb(0 0 0 / 7%);
+	--accent-foreground: #171717;
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: rgb(0 0 0 / 8%);
+	--input: rgb(0 0 0 / 14%);
+	--ring: #171717;
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--radius: 0.875rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(0.205 0 0);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.97 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+	--sidebar-ring: oklch(0.708 0 0);
+
+	/* A third, quieter text colour, and a surface raised on a filled track (the selected pill of a
+	   segmented control or of the week's day letters). */
+	--faint-foreground: #8f8f8f;
+	--raised: #ffffff;
+	--overlay: rgb(0 0 0 / 16%);
+	/* Labels, rows and buttons are 500; light type on black reads heavier, so dark takes 450. */
+	--weight-label: 500;
+
+	/* The one colour. A preset gives --brand-l and --brand-d; the rest is mixed from it. */
+	--brand: var(--brand-l);
+	--brand-foreground: #ffffff;
+	--brand-tint: color-mix(in oklab, var(--brand) 22%, #ffffff);
+	--brand-deep: color-mix(in oklab, var(--brand) 54%, #000000);
+
+	/* Everything drawn (a week's bars, a dial's arcs) is on this grey ramp: light for a light day. */
+	--ramp-light: oklch(0.925 0.004 286);
+	--ramp-deep: oklch(0.69 0.012 286);
+	--ramp-mid: color-mix(in oklab, var(--ramp-deep) 45%, var(--ramp-light));
+	--ramp-highlight: rgb(255 255 255 / 55%);
+	/* A card in a grid rests one step lighter, so the page's one big drawing stays the darkest. */
+	--ramp-quiet-light: oklch(0.94 0.003 286);
+	--ramp-quiet-deep: oklch(0.76 0.01 286);
+
+	/* The lit day: the one coloured bar of a week drawing. A bright top running into a deep foot, a
+	   1px lip, a soft halo with light falling under it, and a pool of light on the line it stands on. */
+	--heat-fill: linear-gradient(
+		to bottom,
+		color-mix(in oklab, var(--brand) 76%, var(--brand-tint)) 0%,
+		color-mix(in oklab, var(--brand) 93%, var(--brand-tint)) 28%,
+		var(--brand) 58%,
+		color-mix(in oklab, var(--brand) 90%, var(--brand-deep)) 100%
+	);
+	--heat-lip:
+		inset 0 1px 0 rgb(255 255 255 / 50%), inset 0 -8px 16px -8px color-mix(in oklab, var(--brand-deep) 25%, transparent);
+	--heat-halo: 32%;
+	--heat-pool: 30%;
+
+	/* Depth is a hairline ring plus a few soft layers, never one dark shadow. */
+	--elevation-raised: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px -1px rgb(0 0 0 / 6%), 0 2px 4px 0 rgb(0 0 0 / 4%);
+	--elevation-raised-hover: 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 8%), 0 2px 4px 0 rgb(0 0 0 / 6%);
+	/* A filled track pressed into the page: search fields, segmented controls. */
+	--elevation-well: inset 0 1px 2px rgb(0 0 0 / 6%), inset 0 0 0 1px rgb(0 0 0 / 4%);
+	--elevation-floating:
+		0 0 0 1px rgb(0 0 0 / 7%), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%),
+		0 16px 24px -8px rgb(0 0 0 / 6%);
+	--elevation-card: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 1px rgb(0 0 0 / 4%), 0 8px 24px -8px rgb(0 0 0 / 10%);
+	--elevation-overlay:
+		0 0 0 1px rgb(0 0 0 / 6%), 0 1px 1px rgb(0 0 0 / 2%), 0 8px 16px -4px rgb(0 0 0 / 4%),
+		0 24px 32px -8px rgb(0 0 0 / 6%), 0 48px 64px -24px rgb(0 0 0 / 8%);
+	--elevation-primary:
+		inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 0 1px #171717, 0 1px 2px rgb(0 0 0 / 20%),
+		0 4px 8px -2px rgb(0 0 0 / 12%);
+	/* Today's session dial: one disc with one long, soft shadow. */
+	--elevation-dial: 0 0 0 1px rgb(0 0 0 / 5%), 0 24px 48px -16px rgb(0 0 0 / 14%);
 }
 
 .dark {
-  --background: oklch(0.24 0.014 70);
-  --foreground: oklch(0.94 0.023 82);
-  --card: oklch(0.31 0.016 70);
-  --card-foreground: oklch(0.94 0.023 82);
-  --popover: oklch(0.29 0.016 70);
-  --popover-foreground: oklch(0.94 0.023 82);
-  --primary: oklch(0.68 0.17 264.376);
-  --primary-foreground: oklch(0.16 0.015 70);
-  --secondary: oklch(0.41 0.055 82);
-  --secondary-foreground: oklch(0.96 0.02 82);
-  --muted: oklch(0.36 0.016 70);
-  --muted-foreground: oklch(0.78 0.024 82);
-  --accent: oklch(0.75 0.11 42);
-  --accent-foreground: oklch(0.16 0.015 70);
-  --destructive: oklch(0.72 0.14 30);
-  --border: oklch(0.08 0.008 70);
-  --input: oklch(0.34 0.016 70);
-  --ring: oklch(0.68 0.09 184);
-  --chart-1: oklch(0.68 0.09 184);
-  --chart-2: oklch(0.75 0.11 42);
-  --chart-3: oklch(0.74 0.075 132);
-  --chart-4: oklch(0.62 0.08 250);
-  --chart-5: oklch(0.82 0.07 83);
-  --sidebar: oklch(0.31 0.016 70);
-  --sidebar-foreground: oklch(0.94 0.023 82);
-  --sidebar-primary: oklch(0.68 0.17 264.376);
-  --sidebar-primary-foreground: oklch(0.16 0.015 70);
-  --sidebar-accent: oklch(0.36 0.016 70);
-  --sidebar-accent-foreground: oklch(0.94 0.023 82);
-  --sidebar-border: oklch(0.82 0.024 82);
-  --sidebar-ring: oklch(0.68 0.09 184);
+	--background: #0a0a0a;
+	--foreground: #ededed;
+	--card: #151515;
+	--card-foreground: #ededed;
+	--popover: #151515;
+	--popover-foreground: #ededed;
+	--primary: #ededed;
+	--primary-foreground: #0a0a0a;
+	--secondary: rgb(255 255 255 / 6%);
+	--secondary-foreground: #ededed;
+	--muted: rgb(255 255 255 / 6%);
+	--muted-foreground: #a1a1a1;
+	--accent: rgb(255 255 255 / 9%);
+	--accent-foreground: #ededed;
+	--destructive: oklch(0.704 0.191 22.216);
+	--border: rgb(255 255 255 / 8%);
+	--input: rgb(255 255 255 / 16%);
+	--ring: #ededed;
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--sidebar: oklch(0.205 0 0);
+	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(0.488 0.243 264.376);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.269 0 0);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: oklch(1 0 0 / 10%);
+	--sidebar-ring: oklch(0.556 0 0);
+
+	--faint-foreground: #717171;
+	--raised: #343434;
+	--overlay: rgb(0 0 0 / 60%);
+	--weight-label: 450;
+
+	--brand: var(--brand-d);
+	--brand-foreground: #0a0a0a;
+
+	/* On black the ramp runs the other way: a heavy day is brighter. */
+	--ramp-light: oklch(0.33 0.005 286);
+	--ramp-deep: oklch(0.66 0.01 286);
+	--ramp-highlight: rgb(255 255 255 / 14%);
+	--ramp-quiet-light: oklch(0.28 0.005 286);
+	--ramp-quiet-deep: oklch(0.52 0.009 286);
+	--heat-halo: 48%;
+	--heat-pool: 45%;
+
+	--elevation-raised: 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 5%);
+	--elevation-raised-hover: 0 0 0 1px rgb(255 255 255 / 14%), inset 0 1px 0 rgb(255 255 255 / 5%);
+	--elevation-well: inset 0 1px 2px rgb(0 0 0 / 50%), inset 0 0 0 1px rgb(255 255 255 / 3%);
+	--elevation-floating:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 24px -8px rgb(0 0 0 / 60%);
+	--elevation-card:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 16px 40px -12px rgb(0 0 0 / 70%);
+	--elevation-overlay:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 48px -12px rgb(0 0 0 / 70%);
+	--elevation-primary: inset 0 -1px 0 rgb(0 0 0 / 14%), 0 0 0 1px #ededed;
+	--elevation-dial:
+		0 0 0 1px rgb(255 255 255 / 9%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 48px -16px rgb(0 0 0 / 80%);
+}
+
+/*
+ * Accent presets. The attribute is on <html> for the page (set from the user's saved choice in
+ * hooks.server.ts) and on each swatch of the picker, so a swatch always shows its own colour.
+ * Keep the ids in step with src/lib/accents.ts.
+ */
+:root,
+[data-accent='blue'] {
+	--brand-l: #2b63f6;
+	--brand-d: #5b8cff;
+}
+[data-accent='violet'] {
+	--brand-l: #7c4dff;
+	--brand-d: #9d7bff;
+}
+[data-accent='pink'] {
+	--brand-l: #e5368f;
+	--brand-d: #ff5fa8;
+}
+[data-accent='ember'] {
+	--brand-l: #f65311;
+	--brand-d: #ff7333;
+}
+[data-accent='green'] {
+	--brand-l: #12a150;
+	--brand-d: #2fce72;
+}
+[data-accent='teal'] {
+	--brand-l: #0e9aa7;
+	--brand-d: #2cc4d1;
 }
 
 @theme inline {
-  --font-sans: 'Montserrat Variable', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--color-faint-foreground: var(--faint-foreground);
+	--color-brand: var(--brand);
+	--color-brand-foreground: var(--brand-foreground);
+	--color-raised: var(--raised);
+	--color-overlay: var(--overlay);
+	--font-weight-label: var(--weight-label);
+	/* The type scale is 13 / 15 / 20 / 40 / 56+: xs and sm are moved up a step to 13 and 15. */
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.3;
+	--text-sm: 0.9375rem;
+	--text-sm--line-height: 1.4;
+	--tracking-display: -0.055em;
+	/* md is where the phone layout ends (720px), lg where the desktop compositions start (1000px). */
+	--breakpoint-md: 45rem;
+	--breakpoint-lg: 62.5rem;
+	--shadow-raised: var(--elevation-raised);
+	--shadow-raised-hover: var(--elevation-raised-hover);
+	--shadow-well: var(--elevation-well);
+	--shadow-floating: var(--elevation-floating);
+	--shadow-card: var(--elevation-card);
+	--shadow-overlay: var(--elevation-overlay);
+	--shadow-primary: var(--elevation-primary);
+	--shadow-dial: var(--elevation-dial);
+	--radius-card: 1.75rem;
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+	/* Springs as easing curves: one with a little settle, one livelier. */
+	--ease-spring: linear(
+		0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%,
+		0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001
+	);
+	--ease-bounce: linear(
+		0, 0.13 5%, 0.45 12%, 0.8 20%, 1.03 28%, 1.08 34%, 1.07 40%, 1.03 50%, 0.995 60%, 0.99 68%, 1 80%, 1
+	);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
+}
 
-  --default-border-width: 2px;
-  --default-ring-width: var(--default-border-width);
-  --shadow-width: 4px;
-  --shadow-2xs: calc(var(--shadow-width) * 0.25) calc(var(--shadow-width) * 0.25) 0px var(--color-border);
-  --shadow-xs: calc(var(--shadow-width) * 0.5) calc(var(--shadow-width) * 0.5) 0px var(--color-border);
-  --shadow-sm: calc(var(--shadow-width) * 0.75) calc(var(--shadow-width) * 0.75) 0px var(--color-border);
-  --shadow-md: calc(var(--shadow-width) * 1) calc(var(--shadow-width) * 1) 0px var(--color-border);
-  --shadow-lg: calc(var(--shadow-width) * 1.5) calc(var(--shadow-width) * 1.5) 0px var(--color-border);
-  --shadow-xl: calc(var(--shadow-width) * 2) calc(var(--shadow-width) * 2) 0px var(--color-border);
-  --shadow-2xl: calc(var(--shadow-width) * 3) calc(var(--shadow-width) * 3) 0px var(--color-border);
+/* A list whose rows rest on hairlines inset to their text (`hairlines-3` insets 0.75rem, like `px-3`).
+   A line gives way beside the row under the pointer and beside a row marked `data-current`. */
+@utility hairlines-* {
+	& > li + li::before {
+		content: '';
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		inset-inline: --spacing(--value(integer));
+		height: 1px;
+		background: var(--border);
+		transition: opacity 150ms var(--ease-out);
+		pointer-events: none;
+	}
+	& > li[data-current]::before,
+	& > li[data-current] + li::before {
+		opacity: 0;
+	}
+	@media (hover: hover) {
+		& > li:hover::before,
+		& > li:hover + li::before {
+			opacity: 0;
+		}
+	}
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-
-    font-synthesis-weight: none;
-    text-rendering: optimizeLegibility;
-  }
-  html {
-    @apply font-sans scroll-smooth;
-  }
+	* {
+		@apply border-border outline-ring/50;
+	}
+	html {
+		@apply bg-background font-sans antialiased;
+		font-synthesis: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		@apply bg-background text-foreground text-sm;
+		overflow-x: clip;
+	}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+	p {
+		text-wrap: pretty;
+	}
+	::selection {
+		@apply bg-foreground text-background;
+	}
+	/* A ring for keyboard focus, on controls only: menus and dialogs focus their panel (and menu
+	   items take tabindex="-1" and a fill), which is no place for the browser's own ring either. */
+	:focus-visible {
+		outline: none;
+	}
+	:where(a, button, input, textarea, select, [tabindex]:not([tabindex='-1'])):focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* Reduced motion keeps every end state and drops the movement on the way there. Svelte's own
+	   transitions run in JavaScript, so components also check `prefersReducedMotion`. */
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 1ms !important;
+			animation-delay: 0s !important;
+			transition-duration: 1ms !important;
+			transition-delay: 0s !important;
+		}
+	}
 }

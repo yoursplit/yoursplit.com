@@ -1,273 +1,188 @@
-<script lang="ts">
-  import Seo from '$lib/components/seo.svelte';
-  import { buttonVariants } from '$lib/components/ui/button';
-  import ActivityIcon from '@lucide/svelte/icons/activity';
-  import BotIcon from '@lucide/svelte/icons/bot';
-  import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
-  import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
-  import DumbbellIcon from '@lucide/svelte/icons/dumbbell';
-  import HeartIcon from '@lucide/svelte/icons/heart';
-  import ListChecksIcon from '@lucide/svelte/icons/list-checks';
-  import SearchIcon from '@lucide/svelte/icons/search';
-  import Share2Icon from '@lucide/svelte/icons/share-2';
-  import TimerIcon from '@lucide/svelte/icons/timer';
-  import UserRoundIcon from '@lucide/svelte/icons/user-round';
-  import VideoIcon from '@lucide/svelte/icons/video';
-
-  const splitDays = [
-    { day: 'Mon', focus: 'Push', tone: 'bg-primary text-primary-foreground', lifts: ['Bench press', 'Overhead press', 'Cable fly'] },
-    { day: 'Tue', focus: 'Pull', tone: 'bg-secondary text-secondary-foreground', lifts: ['Deadlift', 'Pull-up', 'Face pull'] },
-    { day: 'Wed', focus: 'Legs', tone: 'bg-accent text-accent-foreground', lifts: ['Squat', 'RDL', 'Leg press'] },
-    { day: 'Thu', focus: 'Rest', tone: 'bg-muted text-muted-foreground', lifts: [] },
-  ];
-
-  const buildFeatures = [
-    {
-      icon: CalendarDaysIcon,
-      title: 'Plan the week',
-      description: 'Use weekdays or numbered days, add rest days, and name each focus so the split reads clearly.'
-    },
-    {
-      icon: ListChecksIcon,
-      title: 'Track the lift details',
-      description: 'Keep exercises, sets, reps, weight, and notes in one routine page instead of a scattered notes app.'
-    },
-    {
-      icon: BotIcon,
-      title: 'Tune it with the assistant',
-      description: 'Ask for changes in plain language and let the routine assistant update the split you are editing.'
-    },
-  ];
-
-  const shareFeatures = [
-    {
-      icon: Share2Icon,
-      title: 'Share a clean link',
-      description: 'Every routine gets a readable public URL you can copy from the workout page or routine cards.'
-    },
-    {
-      icon: VideoIcon,
-      title: 'Open demo videos',
-      description: 'Logged-in users can search for exercise demos from the public workout view.'
-    },
-    {
-      icon: HeartIcon,
-      title: 'Save favorites',
-      description: 'Favorite routines you want to revisit and see which splits the community is into.'
-    },
-  ];
+<script module lang="ts">
+	// The staged entrance plays when the page loads, not each time you come back to it.
+	let played = false;
 </script>
 
-<Seo />
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { getMe } from '#lib/account.remote.ts';
+	import CopyButton from '#lib/components/copy-button.svelte';
+	import HeroCard from '#lib/components/landing/hero-card.svelte';
+	import HeroPhone from '#lib/components/landing/hero-phone.svelte';
+	import RestDial from '#lib/components/landing/rest-dial.svelte';
+	import Logo from '#lib/components/logo.svelte';
+	import Week from '#lib/components/week.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { WEEKDAYS, heaviest, totalSets, type Day } from '#lib/split.ts';
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-24 py-6 sm:gap-40 sm:py-12">
-  <section class="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-    <div class="flex flex-col items-start gap-5 text-left">
-      <span class="inline-flex items-center gap-2 rounded-4xl border border-border bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground shadow-sm">
-        <DumbbellIcon class="size-4" />
-        Create. Tune. Share.
-      </span>
+	const me = $derived(await getMe());
 
-      <div class="flex max-w-3xl flex-col gap-4">
-        <h1 class="text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Create and share
-          <span class="inline-block rounded-3xl border border-border bg-primary px-3 text-primary-foreground shadow-sm">
-            Your
-          </span>
-          workout
-          <span class="inline-block rounded-3xl border border-border bg-primary px-3 text-primary-foreground shadow-sm">
-            Split
-          </span>.
-        </h1>
-        <p class="max-w-2xl text-base font-semibold leading-7 text-muted-foreground sm:text-xl">
-          Build a routine with training days, exercises, sets, reps, and notes, then publish it as one clean link people can actually follow.
-        </p>
-      </div>
+	const intro = !played;
+	onMount(() => {
+		played = true;
+	});
+	const enter = intro ? 'animate-in fade-in slide-in-from-bottom-3 blur-in-4 duration-500 ease-out fill-mode-both' : '';
 
-      <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <a href="/new" class="{buttonVariants({ variant: 'default', size: 'lg' })} w-full px-6 py-6 text-base sm:w-auto">
-          <CalendarDaysIcon class="size-5" />
-          Create Your Split
-        </a>
-        <a href="/browse" class="{buttonVariants({ variant: 'secondary', size: 'lg' })} w-full px-6 py-6 text-base sm:w-auto">
-          <ActivityIcon class="size-5" />
-          Browse Routines
-        </a>
-      </div>
-    </div>
+	// The example split is drawn from here, so the page never depends on the database.
+	const day = (title: string, lifts: [name: string, sets: number, reps: string][]): Day => ({
+		title,
+		exercises: lifts.map(([name, sets, reps]) => ({ id: `${title} ${name}`, name, sets, reps }))
+	});
+	const demo = {
+		name: "Boden's Split",
+		// an example address: the page shows and copies it, and never links to it
+		path: '/boden/bodens-split',
+		rest: "Walk 8-10k steps. That's the whole assignment.",
+		days: [
+			day('Push A', [['Bench Press', 4, '6'], ['Shoulder Press', 3, '8'], ['Incline Press', 3, '10'], ['Lateral Raise', 4, '12'], ['Triceps Extension', 3, '12'], ['Cable Fly', 2, '15']]),
+			day('Pull A', [['Pull-up', 4, '6'], ['T-Bar Row', 3, '10'], ['Lat Pulldown', 3, '12'], ['Face Pull', 3, '15'], ['Incline Curl', 3, '10'], ['Hammer Curl', 2, '12']]),
+			day('Legs A', [['Back Squat', 4, '6'], ['Romanian Deadlift', 3, '8'], ['Leg Press', 3, '12'], ['Leg Curl', 3, '12'], ['Calf Raise', 4, '12'], ['Hanging Leg Raise', 3, '12']]),
+			day('Push B', [['Overhead Press', 4, '6'], ['Incline Bench Press', 3, '8'], ['Dip', 3, '10'], ['Lateral Raise', 3, '15'], ['Skull Crusher', 3, '10'], ['Pec Deck', 2, '15']]),
+			day('Pull B', [['Deadlift', 3, '5'], ['Pendlay Row', 3, '8'], ['Cable Row', 3, '12'], ['Reverse Fly', 3, '15'], ['EZ-Bar Curl', 3, '10'], ['Cable Curl', 2, '15']]),
+			day('Legs B', [['Hack Squat', 4, '10'], ['Split Squat', 3, '10'], ['Leg Curl', 3, '12'], ['Leg Extension', 3, '15'], ['Hip Thrust', 3, '10'], ['Calf Raise', 4, '15']]),
+			day('', [])
+		]
+	};
+	const top = heaviest(demo.days);
+	const link = $derived(new URL(demo.path, page.url.origin));
 
-    <div class="lg:perspective-distant">
-    <div class="rounded-4xl border border-border bg-card p-4 shadow-lg transition-transform duration-700 ease-out will-change-transform sm:p-5 lg:rotate-x-[8deg] lg:rotate-y-[-14deg] lg:hover:rotate-x-0 lg:hover:rotate-y-0">
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p class="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">Published split</p>
-            <h2 class="mt-1 text-2xl font-black text-foreground sm:text-3xl">Boden's Routine</h2>
-            <p class="mt-2 text-sm font-bold text-muted-foreground">yoursplit.com/boden/bodens-routine</p>
-          </div>
-          <div class="inline-flex w-fit items-center gap-2 rounded-4xl border border-border bg-accent px-3 py-2 text-sm font-black text-accent-foreground">
-            <Share2Icon class="size-4" />
-            Share link
-          </div>
-        </div>
+	const description = 'Build your weekly workout split and share it as a link.';
 
-        <div class="grid gap-3 sm:grid-cols-2">
-          {#each splitDays as item}
-            <div class="rounded-3xl border border-border bg-background p-4 text-left dark:bg-muted">
-              <div class="mb-4 flex items-center justify-between gap-2">
-                <span class="rounded-3xl border border-border px-3 py-1 text-xs font-black">{item.day}</span>
-                <span class="{item.tone} rounded-3xl border border-border px-3 py-1 text-xs font-black">{item.focus}</span>
-              </div>
-              {#if item.lifts.length > 0}
-                <div class="space-y-2">
-                  {#each item.lifts as lift, index}
-                    <div class="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 dark:bg-card">
-                      <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs font-black dark:bg-muted">{index + 1}</span>
-                      <span class="truncate text-sm font-bold">{lift}</span>
-                    </div>
-                  {/each}
-                </div>
-              {:else}
-                <p class="rounded-2xl border border-border bg-card px-3 py-5 text-center text-sm font-bold text-muted-foreground dark:bg-card">Rest and recover</p>
-              {/if}
-            </div>
-          {/each}
-        </div>
+	// a stage rises into place the first time it scrolls into view
+	function rise(node: HTMLElement) {
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				node.dataset.risen = '';
+				observer.disconnect();
+			},
+			{ threshold: 0.1 }
+		);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}
 
-        <div class="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
-          <div class="flex items-center gap-3">
-            <span class="flex size-11 items-center justify-center rounded-full border border-border bg-primary text-primary-foreground">
-              <TimerIcon class="size-5" />
-            </span>
-            <div>
-              <p class="text-xs font-black uppercase tracking-[0.12em] text-muted-foreground">Estimate</p>
-              <p class="text-lg font-black">58 min/day</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="flex size-11 items-center justify-center rounded-full border border-border bg-secondary text-secondary-foreground">
-              <ClipboardListIcon class="size-5" />
-            </span>
-            <div>
-              <p class="text-xs font-black uppercase tracking-[0.12em] text-muted-foreground">Structure</p>
-              <p class="text-lg font-black">3 on / 1 rest</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="flex size-11 items-center justify-center rounded-full border border-border bg-accent text-accent-foreground">
-              <VideoIcon class="size-5" />
-            </span>
-            <div>
-              <p class="text-xs font-black uppercase tracking-[0.12em] text-muted-foreground">Demos</p>
-              <p class="text-lg font-black">One click</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    </div>
-  </section>
+	const stage =
+		'grid grid-cols-[minmax(0,1fr)] gap-7 overflow-hidden rounded-[32px] bg-card px-3 pt-8 pb-3 shadow-card transition-transform duration-500 ease-out not-data-risen:translate-y-6 md:gap-10 md:rounded-[40px] md:p-10';
+	const heading = 'px-3 text-[clamp(32px,3.4vw,40px)] leading-[1.05] font-semibold tracking-[-0.05em] whitespace-nowrap md:px-0';
+</script>
 
-  <section class="grid gap-8 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-    <div class="rounded-4xl border border-border bg-primary p-6 text-primary-foreground shadow-lg sm:p-7 lg:-rotate-1">
-      <p class="text-xs font-black uppercase tracking-[0.16em]">Routine builder</p>
-      <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Everything your split needs before it leaves your head.</h2>
-      <p class="mt-4 text-base font-bold leading-7">
-        Start with a blank routine, shape the week, add the lifts, and keep the link ready as you edit.
-      </p>
-      <a href="/new" class="{buttonVariants({ variant: 'secondary', size: 'lg' })} mt-6 w-full px-5 sm:w-fit">
-        <CalendarDaysIcon class="size-5" />
-        Start Building
-      </a>
-    </div>
+<svelte:head>
+	<title>YourSplit: build your split, share the link</title>
+	<meta name="description" content={description} />
+	<link rel="canonical" href="{page.url.origin}/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:url" content="{page.url.origin}/" />
+	<meta property="og:title" content="Build your split. Share the link." />
+	<meta property="og:description" content={description} />
+</svelte:head>
 
-    <div class="grid gap-6 md:grid-cols-3 md:gap-8">
-      {#each buildFeatures as feature}
-        {@const FeatureIcon = feature.icon}
-        <article class="rounded-4xl border border-border bg-card p-5 text-left shadow-md transition-transform duration-500 ease-out hover:-translate-y-1 hover:rotate-0 md:-rotate-1 md:even:translate-y-6 md:even:rotate-1">
-          <div class="mb-4 flex size-12 items-center justify-center rounded-full border border-border bg-secondary text-secondary-foreground">
-            <FeatureIcon class="size-5" />
-          </div>
-          <h3 class="text-xl font-black text-foreground">{feature.title}</h3>
-          <p class="mt-2 text-sm font-semibold leading-6 text-muted-foreground">{feature.description}</p>
-        </article>
-      {/each}
-    </div>
-  </section>
+<main>
+	<section
+		class="hero relative isolate mx-auto grid max-w-316 justify-items-center gap-x-14 px-3 pb-18 md:px-8 lg:min-h-[calc(100svh-104px)] lg:grid-cols-[minmax(0,1fr)_564px] lg:items-center lg:pb-0"
+	>
+		<div
+			class="grid min-h-[max(232px,calc(100svh-404px))] w-full content-end justify-items-start gap-8 px-3 pb-10 md:min-h-[calc(100svh-340px)] md:content-center md:justify-items-center md:px-0 md:pt-6 md:pb-8 md:text-center lg:min-h-0 lg:@container lg:justify-items-start lg:gap-10 lg:pt-0 lg:pb-18 lg:text-left"
+		>
+			<!-- beside the card, the headline shrinks to keep its two lines -->
+			<h1 class={['text-[clamp(48px,5.6vw,80px)] leading-none font-semibold tracking-display lg:text-[clamp(40px,15cqi,80px)]', enter]}>
+				<span class="block">Build your split.</span>
+				<span class="block text-muted-foreground">Share the link.</span>
+			</h1>
+			<div class={['flex w-full gap-3 md:w-auto', enter, 'delay-80']}>
+				<Button href={me ? '/new' : '/login?next=/new'} size="lg" class="h-13 flex-1 md:h-12 md:flex-none">Build a split</Button>
+				<Button href="/browse" variant="secondary" size="lg" class="max-md:hidden">Browse</Button>
+			</div>
+		</div>
 
-  <section class="grid gap-8 sm:gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-    <div class="grid gap-6 md:grid-cols-3 md:gap-8">
-      {#each shareFeatures as feature}
-        {@const FeatureIcon = feature.icon}
-        <article class="rounded-4xl border border-border bg-card p-5 text-left shadow-md transition-transform duration-500 ease-out hover:-translate-y-1 hover:rotate-0 md:translate-y-6 md:rotate-1 md:even:translate-y-0 md:even:-rotate-1">
-          <div class="mb-4 flex size-12 items-center justify-center rounded-full border border-border bg-accent text-accent-foreground">
-            <FeatureIcon class="size-5" />
-          </div>
-          <h3 class="text-xl font-black text-foreground">{feature.title}</h3>
-          <p class="mt-2 text-sm font-semibold leading-6 text-muted-foreground">{feature.description}</p>
-        </article>
-      {/each}
-    </div>
+		<div class={['relative w-full max-w-128 pt-5 lg:top-[18px] lg:max-w-none lg:pt-[282px]', enter, 'delay-160']}>
+			<HeroPhone />
+			<HeroCard name={demo.name} path={demo.path} days={demo.days} rest={demo.rest} autoplay={intro} />
+		</div>
+	</section>
 
-    <div class="rounded-4xl border border-border bg-secondary p-6 text-secondary-foreground shadow-lg sm:p-7 lg:rotate-1">
-      <p class="text-xs font-black uppercase tracking-[0.16em]">Shareable workout pages</p>
-      <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Make a routine that is useful after you send it.</h2>
-      <p class="mt-4 text-base font-bold leading-7">
-        Public pages show the weekly schedule, day focus, exercise table, favorites, and share controls without making anyone decode your spreadsheet.
-      </p>
-      <a href="/browse" class="{buttonVariants({ variant: 'default', size: 'lg' })} mt-6 w-full px-5 sm:w-fit">
-        <Share2Icon class="size-5" />
-        See Shared Splits
-      </a>
-    </div>
-  </section>
+	<div class="mx-auto grid max-w-316 gap-3 px-3 md:gap-6 md:px-8 lg:mt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+		<section class={[stage, 'grid-rows-[auto_1fr] pb-8 md:pb-10']} {@attach rise}>
+			<h2 class={heading}>Follow it at the gym.</h2>
+			<div class="mt-14 self-center md:mt-0"><RestDial /></div>
+		</section>
 
-  <section class="rounded-4xl border border-border bg-card p-5 shadow-lg sm:p-7">
-    <div class="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-      <div>
-        <p class="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">Community library</p>
-        <h2 class="mt-3 text-3xl font-black tracking-tight text-foreground sm:text-4xl">Browse splits by goal, difficulty, creator, or exercise.</h2>
-        <p class="mt-4 text-base font-semibold leading-7 text-muted-foreground">
-          Search the routine library, filter by workout type and difficulty, follow creators, and keep favorites close for your next training block.
-        </p>
-        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a href="/browse" class="{buttonVariants({ variant: 'default', size: 'lg' })} w-full px-5 sm:w-fit">
-            <SearchIcon class="size-5" />
-            Browse the Library
-          </a>
-          <a href="/new" class="{buttonVariants({ variant: 'secondary', size: 'lg' })} w-full px-5 sm:w-fit">
-            <DumbbellIcon class="size-5" />
-            Create Your Own
-          </a>
-        </div>
-      </div>
+		<section class={[stage, 'grid-rows-[auto_1fr]']} {@attach rise}>
+			<header class="flex flex-wrap items-baseline-last justify-between gap-x-6 gap-y-5">
+				<h2 class={heading}>Share it as a link.</h2>
+				<CopyButton url={link.href} label="Copy" size="lg" class="max-md:hidden" />
+			</header>
+			<!-- the link as it unfurls wherever it is pasted: the split's heaviest day over its week, then the address -->
+			<div class="unfurl grid grid-cols-[minmax(0,1fr)] gap-4 self-center">
+				<a href="/browse" aria-label="Browse splits" class="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-3xl px-3.5 pt-2 transition-transform duration-150 ease-out active:scale-[0.98] md:px-6 md:pt-0">
+					<span class="flex items-end justify-between gap-4">
+						<span class="grid gap-1">
+							<span class="font-label text-muted-foreground">{WEEKDAYS[top]}</span>
+							<span class="text-xl leading-tight font-semibold tracking-[-0.03em]">{demo.days[top].title}</span>
+						</span>
+						<span class="flex gap-4 text-xs text-muted-foreground [&_b]:mr-0.5 [&_b]:text-xl [&_b]:font-semibold [&_b]:tracking-[-0.03em] [&_b]:text-foreground">
+							<span><b>{demo.days[top].exercises.length}</b> lifts</span>
+							<span><b>{totalSets(demo.days[top])}</b> sets</span>
+						</span>
+					</span>
+					<Week days={demo.days} lit={top} letters class="[--cap:80px] md:max-lg:[--bar-w:48px] md:max-lg:[--cap:112px]" />
+				</a>
+				<span class="flex min-h-5 items-center gap-2 pl-3.5 md:px-6">
+					<Logo wordmark={false} class="[&_svg]:size-3.5" />
+					<span class="min-w-0 overflow-hidden font-mono text-xs whitespace-nowrap text-muted-foreground mask-r-from-80%">
+						{link.host}{link.pathname}
+					</span>
+					<CopyButton url={link.href} label="Copy" labelClass="sr-only" variant="ghost" size="icon" class="ml-auto size-9 shrink-0 md:hidden" />
+				</span>
+			</div>
+		</section>
+	</div>
+</main>
 
-      <div class="grid gap-5 sm:grid-cols-2 sm:gap-6">
-        <div class="rounded-3xl border border-border bg-background p-4 transition-transform duration-500 ease-out hover:-translate-y-1 hover:rotate-0 sm:-rotate-1 dark:bg-muted">
-          <div class="mb-4 flex items-center gap-2 text-sm font-black text-primary">
-            <SearchIcon class="size-4" />
-            Search and filter
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <span class="rounded-4xl border border-border bg-primary px-3 py-1 text-xs font-black text-primary-foreground">Strength</span>
-            <span class="rounded-4xl border border-border bg-secondary px-3 py-1 text-xs font-black text-secondary-foreground">Beginner</span>
-            <span class="rounded-4xl border border-border bg-accent px-3 py-1 text-xs font-black text-accent-foreground">Following</span>
-          </div>
-        </div>
-        <div class="rounded-3xl border border-border bg-background p-4 transition-transform duration-500 ease-out hover:-translate-y-1 hover:rotate-0 sm:translate-y-6 sm:rotate-1 dark:bg-muted">
-          <div class="mb-4 flex items-center gap-2 text-sm font-black text-primary">
-            <UserRoundIcon class="size-4" />
-            Profiles and favorites
-          </div>
-          <div class="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3 py-2 dark:bg-card">
-            <span class="truncate text-sm font-bold">@boden</span>
-            <span class="inline-flex items-center gap-1 text-sm font-black text-destructive">
-              <HeartIcon class="size-4 fill-destructive" />
-              12
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-</div>
+<footer class="mx-auto flex max-w-316 items-center justify-between px-6 pt-18 pb-12 md:px-8">
+	<Logo />
+	<nav aria-label="Footer" class="-mr-3 flex gap-1">
+		<Button href="/browse" variant="quiet" size="sm">Browse</Button>
+		<Button href="/privacy" variant="quiet" size="sm">Privacy</Button>
+		<Button href="/terms" variant="quiet" size="sm">Terms</Button>
+	</nav>
+</footer>
+
+<style>
+	/* On a phone the room above the headline is lit: a soft light from the top and a hairline grid
+	   that fades out before the headline. */
+	@media (width < 45rem) {
+		.hero::before {
+			--band: color-mix(in srgb, var(--foreground) 6%, transparent);
+			--band-v: color-mix(in srgb, var(--foreground) 3%, transparent);
+			content: '';
+			position: absolute;
+			z-index: -1;
+			inset-inline: 0;
+			top: -64px;
+			height: 384px;
+			background:
+				radial-gradient(ellipse 90% 60% at 50% 0%, var(--band), transparent),
+				linear-gradient(var(--band), var(--band)) 50% 256px / 100% 1px no-repeat,
+				linear-gradient(var(--band-v), var(--band-v)) 25% 0 / 1px 100% no-repeat,
+				linear-gradient(var(--band-v), var(--band-v)) 75% 0 / 1px 100% no-repeat;
+			mask-image: linear-gradient(to bottom, #000 40%, transparent);
+			pointer-events: none;
+		}
+		:global(.dark) .hero::before {
+			--band-v: var(--band);
+		}
+	}
+
+	/* Here the heaviest day is only pointed at, not lit: deep grey, no light, its letter on the pill. */
+	.unfurl :global(.cell[data-lit]) {
+		--heat: 0;
+	}
+	.unfurl :global([data-lit] .col) {
+		--bar: var(--ramp-deep);
+	}
+	.unfurl :global([data-lit] .letter::before) {
+		opacity: 1;
+	}
+</style>

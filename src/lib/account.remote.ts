@@ -1,0 +1,74 @@
+import * as v from 'valibot';
+import { invalid, redirect } from '@sveltejs/kit';
+import { command, form, getRequestEvent, query } from '$app/server';
+import { eq } from 'drizzle-orm';
+import { ACCENTS } from '#lib/accents.ts';
+import { auth } from '#lib/server/auth.ts';
+import { db } from '#lib/server/db/index.ts';
+import { user } from '#lib/server/db/schema.ts';
+import { requireUser } from '#lib/server/guard.ts';
+import { isTaken } from '#lib/server/username.ts';
+import { isUsername } from '#lib/usernames.ts';
+
+type User = ReturnType<typeof requireUser>;
+
+const profile = (me: User) => ({ username: me.username, name: me.name, image: me.image ?? null, accent: me.accent });
+
+/** The signed-in user, or null. */
+export const getMe = query(() => {
+	const me = getRequestEvent().locals.user;
+	return me ? profile(me) : null;
+});
+
+/** The signed-in user, for pages that need one: anyone else is sent to /login. */
+export const requireMe = query(() => profile(requireUser()));
+
+/**
+ * Where /login sends you afterwards: `next` when it is a path on this site, otherwise Today.
+ * Someone already signed in goes there at once.
+ */
+export const loginTarget = query(v.string(), (next) => {
+	// Resolved against a stand-in origin: anything that lands on another origin is not a path here.
+	const url = URL.parse(next, 'http://localhost');
+	const local = url?.origin === 'http://localhost' && next.startsWith('/') && !url.pathname.startsWith('/login');
+	const target = local ? url.pathname + url.search : '/today';
+	if (getRequestEvent().locals.user) redirect(303, target);
+	return target;
+});
+
+// The session in `locals` was read before these changes, so the pages get the new profile
+// handed to them rather than a refresh that would read the old one.
+function updateMe(me: User) {
+	getMe().set(profile(me));
+	requireMe().set(profile(me));
+}
+
+/** Changing a username changes every link to that person's splits. */
+export const updateUsername = form(
+	v.object({ username: v.pipe(v.string(), v.trim(), v.toLowerCase()) }),
+	async ({ username }, issue) => {
+		const me = requireUser();
+		if (username === me.username) return;
+		if (!isUsername(username)) invalid(issue.username('Use 3 to 30 letters, digits or hyphens'));
+		if (await isTaken(username)) invalid(issue.username('That one is taken'));
+		await db.update(user).set({ username }).where(eq(user.id, me.id));
+		updateMe({ ...me, username });
+		return { saved: true };
+	}
+);
+
+export const setAccent = command(v.picklist(ACCENTS), async (accent) => {
+	const me = requireUser({ redirect: false });
+	await db.update(user).set({ accent }).where(eq(user.id, me.id));
+	updateMe({ ...me, accent });
+});
+
+/**
+ * Deletes the signed-in user. Sessions, sign-in accounts, splits and follows go with the row
+ * (the schema cascades), and signing out afterwards expires the session cookie.
+ */
+export const deleteAccount = command(async () => {
+	const me = requireUser({ redirect: false });
+	await db.delete(user).where(eq(user.id, me.id));
+	await auth.api.signOut({ headers: getRequestEvent().request.headers });
+});

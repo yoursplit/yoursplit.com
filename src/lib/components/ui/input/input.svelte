@@ -1,12 +1,12 @@
 <script lang="ts">
+	import { cn, type WithElementRef } from "#lib/utils.js";
 	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from "svelte/elements";
-	import { cn, type WithElementRef } from "$lib/utils.js";
 
 	type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
 	type Props = WithElementRef<
 		Omit<HTMLInputAttributes, "type"> &
-			({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined })
+			({ type: "file"; files?: FileList | null } | { type?: InputType; files?: undefined })
 	>;
 
 	let {
@@ -25,7 +25,7 @@
 		bind:this={ref}
 		data-slot={dataSlot}
 		class={cn(
-			"bg-input ring-offset-background focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 h-10 rounded-3xl border border-border px-3 py-1 text-base shadow-sm transition-[color,box-shadow,background-color] file:h-7 file:text-sm file:font-medium focus-visible:ring focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm file:text-foreground placeholder:text-muted-foreground w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+			"bg-muted shadow-well h-10 w-full min-w-0 rounded-md px-3.5 text-base tracking-[-0.01em] transition-[background-color,box-shadow] duration-150 ease-out outline-none placeholder:text-faint-foreground focus-visible:bg-card focus-visible:shadow-[0_0_0_1px_var(--input),0_0_0_4px_var(--accent)] aria-invalid:shadow-[0_0_0_1px_var(--destructive)] md:text-sm file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
 			className
 		)}
 		type="file"
@@ -38,7 +38,7 @@
 		bind:this={ref}
 		data-slot={dataSlot}
 		class={cn(
-			"bg-input ring-offset-background focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 h-10 rounded-3xl border border-border px-3 py-1 text-base shadow-sm transition-[color,box-shadow,background-color] file:h-7 file:text-sm file:font-medium focus-visible:ring focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm file:text-foreground placeholder:text-muted-foreground w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+			"bg-muted shadow-well h-10 w-full min-w-0 rounded-md px-3.5 text-base tracking-[-0.01em] transition-[background-color,box-shadow] duration-150 ease-out outline-none placeholder:text-faint-foreground focus-visible:bg-card focus-visible:shadow-[0_0_0_1px_var(--input),0_0_0_4px_var(--accent)] aria-invalid:shadow-[0_0_0_1px_var(--destructive)] md:text-sm file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
 			className
 		)}
 		{type}

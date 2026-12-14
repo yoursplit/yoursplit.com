@@ -1,28 +1,33 @@
 <script lang="ts" module>
-	import { cn, type WithElementRef } from "$lib/utils.js";
-	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 	import { type VariantProps, tv } from "tailwind-variants";
+	import { cn, type WithElementRef } from "#lib/utils.js";
+	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
+	// Pills that press in (scale) rather than nudge down. The ::after gives every size a 44px touch target.
 	export const buttonVariants = tv({
-		base: "ring-offset-background focus-visible:border-ring focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-4xl border border-border bg-clip-padding text-sm font-bold focus-visible:ring focus-visible:ring-offset-2 aria-invalid:ring-3 [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		base: "group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-label tracking-[-0.01em] whitespace-nowrap select-none touch-manipulation transition-[scale,background-color,box-shadow,color] duration-150 ease-out after:absolute after:inset-x-0 after:-inset-y-0.5 motion-safe:active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:stroke-[1.75] [&_svg:not([class*='size-'])]:size-4",
 		variants: {
 			variant: {
-				default: "bg-primary text-primary-foreground shadow-md hover:bg-primary/90",
-				outline: "bg-background text-foreground shadow-md hover:bg-muted dark:bg-card dark:hover:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground",
-				secondary: "bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/90 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-				ghost: "border-transparent bg-transparent hover:bg-muted hover:text-foreground dark:hover:bg-muted/70 aria-expanded:bg-muted aria-expanded:text-foreground",
-				destructive: "bg-destructive text-primary-foreground shadow-md hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 focus-visible:border-destructive/40",
-				link: "border-transparent bg-transparent text-primary underline-offset-4 hover:underline",
+				/** Ink: the one main action on a screen. */
+				default: "bg-primary text-primary-foreground shadow-primary hover:bg-primary/90 dark:font-[560]",
+				/** A white pill on the page: every other action. */
+				secondary: "bg-card text-foreground shadow-raised hover:shadow-raised-hover",
+				outline: "bg-transparent text-foreground ring-1 ring-input ring-inset hover:bg-muted",
+				ghost: "text-foreground hover:bg-muted active:bg-accent aria-expanded:bg-muted",
+				/** A ghost in the second text colour, for links in the bars. */
+				quiet: "text-muted-foreground hover:bg-muted hover:text-foreground active:bg-accent",
+				destructive: "bg-destructive/10 text-destructive hover:bg-destructive/15 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+				link: "text-foreground underline-offset-4 hover:underline",
 			},
 			size: {
-				default: "h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
-				xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
-				sm: "h-8 gap-1 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-				lg: "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-				icon: "size-9",
-				"icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
-				"icon-sm": "size-8",
-				"icon-lg": "size-10",
+				default: "h-10 px-4",
+				sm: "h-8 px-3 after:-inset-1.5",
+				lg: "h-12 px-[22px]",
+				/** The one thumb action of a screen (Start, Finish). */
+				xl: "h-16 px-8 text-xl font-semibold tracking-[-0.03em] dark:font-semibold [&_svg:not([class*='size-'])]:size-[22px]",
+				icon: "size-10 after:-inset-0.5",
+				"icon-sm": "size-8 after:-inset-1.5",
+				"icon-lg": "size-12",
 			},
 		},
 		defaultVariants: {

@@ -1,47 +1,133 @@
 <script lang="ts">
-  import type { PageProps } from './$types';
-  import Seo from '$lib/components/seo.svelte';
-  import AccountForm from './account-form.svelte';
-  import SignoutForm from './signout-form.svelte';
-  import * as Card from '$lib/components/ui/card';
+	import { RadioGroup } from 'bits-ui';
+	import { toast } from 'svelte-sonner';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import { deleteAccount, requireMe, updateUsername } from '#lib/account.remote.ts';
+	import type { Accent } from '#lib/accents.ts';
+	import { signOut } from '#lib/auth-client.ts';
+	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 
-  let { data }: PageProps = $props();
+	const me = $derived(await requireMe());
+
+	const username = updateUsername.fields.username;
+	const typed = $derived(username.value() ?? me.username);
+	const saved = $derived(!!updateUsername.result?.saved && typed.trim().toLowerCase() === me.username);
+
+	let accent = $derived(me.accent);
+
+	async function pick(next: string) {
+		const previous = accent;
+		accent = next as Accent;
+		if (!(await applyAccent(accent))) accent = previous;
+	}
+
+	let deleting = $state(false);
+
+	async function remove() {
+		deleting = true;
+		try {
+			await deleteAccount();
+		} catch {
+			deleting = false;
+			toast.error('Your account could not be deleted. Try again.');
+			return;
+		}
+		location.assign('/');
+	}
 </script>
 
-<Seo title="Account" />
+<svelte:head>
+	<title>Account · YourSplit</title>
+</svelte:head>
 
-<div class="container mx-auto max-w-2xl px-2 py-8 sm:px-4 sm:py-12 md:px-6">
-  <div class="flex w-full flex-col items-center gap-8">
-    <div class="flex w-full flex-col gap-3 rounded-4xl border border-border bg-card p-5 text-left shadow-lg sm:p-8">
-      <p class="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">Profile control</p>
-      <h1 class="text-3xl font-black tracking-tight text-foreground sm:text-5xl">
-        Account <span class="text-primary">Settings</span>
-      </h1>
-      <p class="max-w-md text-base font-semibold leading-7 text-muted-foreground sm:text-lg">
-        Manage your profile information and preferences
-      </p>
-    </div>
+<main class="mx-auto grid max-w-160 grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-10 pb-24 md:px-8 md:pt-16">
+	<div class="mb-6 flex items-center justify-between gap-4 px-5 md:px-0">
+		<h1 class="text-[40px] leading-[1.05] font-semibold tracking-[-0.05em]">Account</h1>
+		<Button variant="secondary" size="sm" onclick={signOut}>Sign out</Button>
+	</div>
 
-    <Card.Root class="w-full overflow-hidden">
-      <Card.Content class="p-6 sm:p-8">
-        <div class="w-full flex gap-3 flex-col">
-          <h2 class="text-2xl font-black text-foreground tracking-tight">Profile Details</h2>
-          <AccountForm {data} />
-        </div>
-      </Card.Content>
-    </Card.Root>
+	<form {...updateUsername} class="grid gap-3 rounded-card bg-card p-5 shadow-card md:p-8">
+		<label for="username" class="w-fit text-sm font-label tracking-[-0.01em]">Username</label>
+		<!-- the field reads as the address it makes -->
+		<div
+			class="flex h-12 items-center rounded-lg bg-muted pl-4 shadow-well transition-[background-color,box-shadow] duration-150 ease-out focus-within:bg-card focus-within:shadow-[0_0_0_1px_var(--input),0_0_0_4px_var(--accent)] has-aria-invalid:shadow-[0_0_0_1px_var(--destructive)]"
+		>
+			<span class="text-base text-faint-foreground select-none md:text-sm">yoursplit.com/</span>
+			<input
+				{...username.as('text', me.username)}
+				id="username"
+				aria-describedby="username-note"
+				autocomplete="off"
+				autocapitalize="none"
+				spellcheck="false"
+				maxlength="30"
+				class="h-full w-0 flex-1 bg-transparent pr-4 text-base tracking-[-0.01em] outline-none focus-visible:outline-none md:text-sm"
+			/>
+		</div>
+		<div class="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+			<p id="username-note" class="text-xs text-muted-foreground" aria-live="polite">
+				{#each username.issues() ?? [] as issue (issue.message)}
+					<span class="text-destructive">{issue.message}</span>
+				{:else}
+					{#if saved}
+						<span class="inline-flex items-center gap-1.5 text-foreground">
+							<CheckIcon class="size-3.5 stroke-[2.5]" /> Saved
+						</span>
+					{:else}
+						Links to your splits change with it.
+					{/if}
+				{/each}
+			</p>
+			<Button
+				type="submit"
+				variant="secondary"
+				class="ml-auto"
+				disabled={!!updateUsername.pending || typed.trim().toLowerCase() === me.username}
+			>
+				Save
+			</Button>
+		</div>
+	</form>
 
-    <Card.Root class="w-full overflow-hidden border-destructive/40">
-      <Card.Content class="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div class="flex flex-col gap-1">
-          <h2 class="text-xl font-black text-destructive tracking-tight">Danger Zone</h2>
-          <p class="text-sm font-semibold text-muted-foreground">Log out of your current session.</p>
-        </div>
-        <div class="w-full sm:w-auto">
-          <SignoutForm {data} />
-        </div>
-      </Card.Content>
-    </Card.Root>
-  </div>
-</div>
+	<section aria-labelledby="accent" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 rounded-card bg-card p-5 shadow-card md:p-8">
+		<h2 id="accent" class="text-sm font-label tracking-[-0.01em]">Accent</h2>
+		<RadioGroup.Root value={accent} onValueChange={pick} orientation="horizontal" aria-labelledby="accent" class="py-1">
+			<AccentSwatches value={accent}>
+				{#snippet item(id, props)}
+					<RadioGroup.Item value={id} {...props} />
+				{/snippet}
+			</AccentSwatches>
+		</RadioGroup.Root>
+	</section>
 
+	<section aria-labelledby="delete" class="flex items-center justify-between gap-6 rounded-card bg-card p-5 shadow-card md:p-8">
+		<h2 id="delete" class="text-sm font-label tracking-[-0.01em]">Delete account</h2>
+		<Dialog.Root>
+			<Dialog.Trigger>
+				{#snippet child({ props })}
+					<Button variant="destructive" {...props}>Delete</Button>
+				{/snippet}
+			</Dialog.Trigger>
+			<Dialog.Content showCloseButton={false} interactOutsideBehavior={deleting ? 'ignore' : 'close'}>
+				<Dialog.Header>
+					<Dialog.Title>Delete your account?</Dialog.Title>
+					<Dialog.Description>
+						Your account and splits are deleted for good.
+					</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Footer>
+					<Dialog.Close>
+						{#snippet child({ props })}
+							<Button variant="secondary" disabled={deleting} {...props}>Cancel</Button>
+						{/snippet}
+					</Dialog.Close>
+					<Button variant="destructive" onclick={remove} disabled={deleting}>
+						{deleting ? 'Deleting…' : 'Delete account'}
+					</Button>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+	</section>
+</main>
