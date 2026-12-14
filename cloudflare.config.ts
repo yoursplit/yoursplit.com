@@ -13,7 +13,8 @@ export default defineConfig({
 			ORIGIN: bindings.secret(),
 			BETTER_AUTH_SECRET: bindings.secret(),
 			GOOGLE_CLIENT_ID: bindings.secret(),
-			GOOGLE_CLIENT_SECRET: bindings.secret()
+			GOOGLE_CLIENT_SECRET: bindings.secret(),
+			OAUTH_PROXY_SECRET: bindings.secret()
 		}
 	}
 });
