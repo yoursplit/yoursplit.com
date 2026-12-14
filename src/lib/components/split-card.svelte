@@ -41,10 +41,10 @@
 			{/if}
 			<span class={['shrink-0', byline && 'ml-auto']}>{count ? `${count} ${plural(count, 'day')}` : 'No training days'}</span>
 			{#if split.followers > 0}
-				<span class="inline-flex shrink-0 items-center gap-1" title="Followers">
+				<span class="inline-flex shrink-0 items-center gap-1" title="People using it">
 					<UsersIcon class="size-3.5 text-faint-foreground" aria-hidden="true" />
 					<span class="font-mono tabular-nums">{split.followers}</span>
-					<span class="sr-only">{plural(split.followers, 'follower')}</span>
+					<span class="sr-only">using it</span>
 				</span>
 			{/if}
 		</span>

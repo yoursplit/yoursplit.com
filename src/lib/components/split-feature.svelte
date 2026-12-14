@@ -8,7 +8,7 @@
 	import Avatar from '#lib/components/avatar.svelte';
 	import Lifts from '#lib/components/lifts.svelte';
 	import Week from '#lib/components/week.svelte';
-	import { dayName, heaviest, plural, type Day } from '#lib/split.ts';
+	import { dayName, heaviest, type Day } from '#lib/split.ts';
 
 	let {
 		split
@@ -34,7 +34,7 @@
 				<span class="ml-auto inline-flex shrink-0 items-center gap-1 text-xs">
 					<UsersIcon class="size-3.5 text-faint-foreground" aria-hidden="true" />
 					<span class="font-mono tabular-nums">{split.followers}</span>
-					<span class="sr-only">{plural(split.followers, 'follower')}</span>
+					<span class="sr-only">using it</span>
 				</span>
 			{/if}
 		</span>

@@ -9,8 +9,8 @@
 	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import UserCheckIcon from '@lucide/svelte/icons/user-check';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { getMe } from '#lib/account.remote.ts';
 	import { followSplit, getSplit } from '#lib/splits.remote.ts';
@@ -56,18 +56,18 @@
 		hot = null;
 	}
 
-	// Follow leaves the page as you press it, so keyboard focus moves on to Today
+	// "Use this split" leaves the page as you press it, so keyboard focus moves on to Today
 	let focusToday = false;
 
 	async function follow(event: MouseEvent) {
 		focusToday = document.activeElement === event.currentTarget;
 		try {
-			// the override shows "Following" at once; the command refreshes this query in the same request
+			// the override shows "In use" at once; the command refreshes this query in the same request
 			await followSplit(split.id).updates(
 				query.withOverride((s) => ({ ...s, following: true, followers: s.followers + 1 }))
 			);
 		} catch {
-			toast('Could not follow this split. Try again.');
+			toast('Could not switch to this split. Try again.');
 		}
 	}
 
@@ -110,7 +110,7 @@
 					<span class="inline-flex items-center gap-1.5">
 						<UsersIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
 						<Roll value={split.followers} />
-						<span class="sr-only">{plural(split.followers, 'follower')}</span>
+						<span class="sr-only">using it</span>
 					</span>
 				{/if}
 			</p>
@@ -135,13 +135,13 @@
 					class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-muted font-label tracking-[-0.01em] text-muted-foreground max-md:w-13 md:px-[22px]"
 					in:fly={{ y: 6, duration: ms(200) }}
 				>
-					<UserCheckIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
-					<span class="max-md:sr-only">Following</span>
+					<CheckIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
+					<span class="max-md:sr-only">In use</span>
 				</span>
 			{:else if me}
-				<Button size="lg" class="max-md:flex-1" onclick={follow}>Follow</Button>
+				<Button size="lg" class="max-md:flex-1" onclick={follow}>Use this split</Button>
 			{:else}
-				<Button href="/login?next={encodeURIComponent(page.url.pathname)}" size="lg" class="max-md:flex-1">Follow</Button>
+				<Button href="/login?next={encodeURIComponent(page.url.pathname)}" size="lg" class="max-md:flex-1">Use this split</Button>
 			{/if}
 			<!-- Share keeps "Copied"'s width on a desktop, so the centred row never re-centres -->
 			<CopyButton url={page.url.origin + page.url.pathname} size="lg" labelClass="max-md:sr-only" class="max-md:w-13 max-md:px-0 md:min-w-30" />

@@ -474,7 +474,7 @@
 		<Dialog.Content showCloseButton={false} interactOutsideBehavior={deleting ? 'ignore' : 'close'}>
 			<Dialog.Header>
 				<Dialog.Title>Delete this split?</Dialog.Title>
-				<Dialog.Description>Deleted for good. Followers lose it too.</Dialog.Description>
+				<Dialog.Description>Deleted for good. Anyone using it loses it too.</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer>
 				<Dialog.Close>
