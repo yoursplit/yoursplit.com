@@ -65,7 +65,6 @@
 
 <svelte:head>
 	<title>YourSplit</title>
-	<meta name="description" content="Build your weekly workout split and share it as a link." />
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
