@@ -25,10 +25,10 @@ export const requireMe = query(() => profile(requireUser()));
 
 /**
  * Where /login sends you afterwards: `next` when it is a path on this site (one leading slash,
- * so not `//host` or `/\host`), otherwise Today. Someone already signed in goes there at once.
+ * so not `//host` or `/\host`) other than /login itself, otherwise Today. Someone already signed in goes there at once.
  */
 export const loginTarget = query(v.string(), (next) => {
-	const target = /^\/(?![/\\])/.test(next) ? next : '/today';
+	const target = /^\/(?![/\\])/.test(next) && !next.startsWith('/login') ? next : '/today';
 	if (getRequestEvent().locals.user) redirect(303, target);
 	return target;
 });

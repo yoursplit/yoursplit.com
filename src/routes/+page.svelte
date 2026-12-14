@@ -31,6 +31,7 @@
 	});
 	const demo = {
 		name: '6-Day PPL for Hypertrophy',
+		// an example address: the page shows and copies it, and never links to it
 		path: '/sam-lifts/6-day-ppl-for-hypertrophy',
 		rest: "Walk 8-10k steps. That's the whole assignment.",
 		days: [
@@ -115,7 +116,7 @@
 			</header>
 			<!-- the link as it unfurls wherever it is pasted: the split's heaviest day over its week, then the address -->
 			<div class="unfurl grid grid-cols-[minmax(0,1fr)] gap-4 self-center">
-				<a href={demo.path} class="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-3xl px-3.5 pt-2 transition-transform duration-150 ease-out active:scale-[0.98] md:px-6 md:pt-0">
+				<a href="/browse" aria-label="Browse splits" class="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-3xl px-3.5 pt-2 transition-transform duration-150 ease-out active:scale-[0.98] md:px-6 md:pt-0">
 					<span class="flex items-end justify-between gap-4">
 						<span class="grid gap-1">
 							<span class="font-label text-muted-foreground">{WEEKDAYS[top]}</span>
