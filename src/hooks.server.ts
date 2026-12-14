@@ -3,7 +3,7 @@ import { building } from '$app/env';
 import { auth } from '#lib/server/auth.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
-const handleBetterAuth: Handle = async ({ event, resolve }) => {
+export const handle: Handle = async ({ event, resolve }) => {
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {
@@ -11,7 +11,14 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 		event.locals.user = session.user;
 	}
 
-	return svelteKitHandler({ event, resolve, auth, building });
+	return svelteKitHandler({
+		event,
+		// The page arrives already wearing the user's accent colour, so it never flashes blue.
+		resolve: (event) =>
+			resolve(event, {
+				transformPageChunk: ({ html }) => html.replace('%app.accent%', event.locals.user?.accent ?? 'blue')
+			}),
+		auth,
+		building
+	});
 };
-
-export const handle: Handle = handleBetterAuth;

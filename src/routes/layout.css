@@ -1,35 +1,41 @@
 @import 'tailwindcss';
-@import "tw-animate-css";
-@import "shadcn-svelte/tailwind.css";
-@import "@fontsource-variable/inter";
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The look is ink on paper with one colour. The shadcn tokens keep their meanings: `primary`
+ * is ink (the main button) and `accent` is a hover surface. The one colour is `brand`: it marks
+ * the single lit thing on a screen, and a signed-in person can change it (see the presets below).
+ */
 :root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
+	--background: #fafafa;
+	--foreground: #171717;
+	--card: #ffffff;
+	--card-foreground: #171717;
+	--popover: #ffffff;
+	--popover-foreground: #171717;
+	--primary: #171717;
+	--primary-foreground: #ffffff;
+	--secondary: rgb(0 0 0 / 4%);
+	--secondary-foreground: #171717;
+	--muted: rgb(0 0 0 / 4%);
+	--muted-foreground: #666666;
+	--accent: rgb(0 0 0 / 7%);
+	--accent-foreground: #171717;
 	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
+	--border: rgb(0 0 0 / 8%);
+	--input: rgb(0 0 0 / 14%);
+	--ring: #171717;
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
 	--chart-4: oklch(0.371 0 0);
 	--chart-5: oklch(0.269 0 0);
-	--radius: 0.625rem;
+	--radius: 0.875rem;
 	--sidebar: oklch(0.985 0 0);
 	--sidebar-foreground: oklch(0.145 0 0);
 	--sidebar-primary: oklch(0.205 0 0);
@@ -38,27 +44,56 @@
 	--sidebar-accent-foreground: oklch(0.205 0 0);
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
+
+	/* A third, quieter text colour, and a surface one step below a card. */
+	--faint-foreground: #8f8f8f;
+	--well: #f4f4f4;
+
+	/* The one colour. A preset gives --brand-l and --brand-d; the rest is mixed from it. */
+	--brand: var(--brand-l);
+	--brand-foreground: #ffffff;
+	--brand-soft: color-mix(in oklab, var(--brand) 12%, #ffffff);
+	--brand-tint: color-mix(in oklab, var(--brand) 22%, #ffffff);
+	--brand-deep: color-mix(in oklab, var(--brand) 54%, #000000);
+
+	/* Everything drawn (a week's bars, a dial's arcs) is on this grey ramp: light for a light day. */
+	--ramp-light: oklch(0.925 0.004 286);
+	--ramp-deep: oklch(0.69 0.012 286);
+	--ramp-highlight: rgb(255 255 255 / 55%);
+
+	/* Depth is a hairline ring plus a few soft layers, never one dark shadow. */
+	--elevation-raised: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px -1px rgb(0 0 0 / 6%), 0 2px 4px 0 rgb(0 0 0 / 4%);
+	--elevation-floating:
+		0 0 0 1px rgb(0 0 0 / 7%), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%),
+		0 16px 24px -8px rgb(0 0 0 / 6%);
+	--elevation-card: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 1px rgb(0 0 0 / 4%), 0 8px 24px -8px rgb(0 0 0 / 10%);
+	--elevation-overlay:
+		0 0 0 1px rgb(0 0 0 / 6%), 0 1px 1px rgb(0 0 0 / 2%), 0 8px 16px -4px rgb(0 0 0 / 4%),
+		0 24px 32px -8px rgb(0 0 0 / 6%), 0 48px 64px -24px rgb(0 0 0 / 8%);
+	--elevation-primary:
+		inset 0 1px 0 rgb(255 255 255 / 16%), 0 0 0 1px #171717, 0 1px 2px rgb(0 0 0 / 20%),
+		0 4px 8px -2px rgb(0 0 0 / 12%);
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
+	--background: #0a0a0a;
+	--foreground: #ededed;
+	--card: #151515;
+	--card-foreground: #ededed;
+	--popover: #151515;
+	--popover-foreground: #ededed;
+	--primary: #ededed;
+	--primary-foreground: #0a0a0a;
+	--secondary: rgb(255 255 255 / 6%);
+	--secondary-foreground: #ededed;
+	--muted: rgb(255 255 255 / 6%);
+	--muted-foreground: #a1a1a1;
+	--accent: rgb(255 255 255 / 9%);
+	--accent-foreground: #ededed;
 	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
+	--border: rgb(255 255 255 / 8%);
+	--input: rgb(255 255 255 / 16%);
+	--ring: #ededed;
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
@@ -72,10 +107,63 @@
 	--sidebar-accent-foreground: oklch(0.985 0 0);
 	--sidebar-border: oklch(1 0 0 / 10%);
 	--sidebar-ring: oklch(0.556 0 0);
+
+	--faint-foreground: #717171;
+	--well: #0f0f0f;
+
+	--brand: var(--brand-d);
+	--brand-foreground: #0a0a0a;
+	--brand-soft: color-mix(in oklab, var(--brand) 24%, #0a0a0a);
+
+	/* On black the ramp runs the other way: a heavy day is brighter. */
+	--ramp-light: oklch(0.33 0.005 286);
+	--ramp-deep: oklch(0.66 0.01 286);
+	--ramp-highlight: rgb(255 255 255 / 14%);
+
+	--elevation-raised: 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 5%);
+	--elevation-floating:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 24px -8px rgb(0 0 0 / 60%);
+	--elevation-card:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 16px 40px -12px rgb(0 0 0 / 70%);
+	--elevation-overlay:
+		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 48px -12px rgb(0 0 0 / 70%);
+	--elevation-primary: inset 0 -1px 0 rgb(0 0 0 / 14%), 0 0 0 1px #ededed;
+}
+
+/*
+ * Accent presets. The attribute is on <html> for the page (set from the user's saved choice in
+ * hooks.server.ts) and on each swatch of the picker, so a swatch always shows its own colour.
+ * Keep the ids in step with src/lib/accents.ts.
+ */
+:root,
+[data-accent='blue'] {
+	--brand-l: #2b63f6;
+	--brand-d: #5b8cff;
+}
+[data-accent='violet'] {
+	--brand-l: #7c4dff;
+	--brand-d: #9d7bff;
+}
+[data-accent='pink'] {
+	--brand-l: #e5368f;
+	--brand-d: #ff5fa8;
+}
+[data-accent='ember'] {
+	--brand-l: #f65311;
+	--brand-d: #ff7333;
+}
+[data-accent='green'] {
+	--brand-l: #12a150;
+	--brand-d: #2fce72;
+}
+[data-accent='teal'] {
+	--brand-l: #0e9aa7;
+	--brand-d: #2cc4d1;
 }
 
 @theme inline {
-	--font-sans: 'Inter Variable', sans-serif;
+	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -107,6 +195,32 @@
 	--color-card: var(--card);
 	--color-foreground: var(--foreground);
 	--color-background: var(--background);
+	--color-faint-foreground: var(--faint-foreground);
+	--color-well: var(--well);
+	--color-brand: var(--brand);
+	--color-brand-foreground: var(--brand-foreground);
+	--color-brand-soft: var(--brand-soft);
+	--color-brand-tint: var(--brand-tint);
+	--color-brand-deep: var(--brand-deep);
+	--color-ramp-light: var(--ramp-light);
+	--color-ramp-deep: var(--ramp-deep);
+	--color-ramp-highlight: var(--ramp-highlight);
+	--shadow-raised: var(--elevation-raised);
+	--shadow-floating: var(--elevation-floating);
+	--shadow-card: var(--elevation-card);
+	--shadow-overlay: var(--elevation-overlay);
+	--shadow-primary: var(--elevation-primary);
+	--radius-card: 1.75rem;
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	/* Springs as easing curves: one with a little settle, one livelier. */
+	--ease-spring: linear(
+		0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%,
+		0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001
+	);
+	--ease-bounce: linear(
+		0, 0.13 5%, 0.45 12%, 0.8 20%, 1.03 28%, 1.08 34%, 1.07 40%, 1.03 50%, 0.995 60%, 0.99 68%, 1 80%, 1
+	);
 	--radius-sm: calc(var(--radius) * 0.6);
 	--radius-md: calc(var(--radius) * 0.8);
 	--radius-lg: var(--radius);
