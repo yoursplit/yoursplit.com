@@ -9,11 +9,18 @@ import { requireUser } from '#lib/server/guard.ts';
 import { isTaken } from '#lib/server/username.ts';
 import { isUsername } from '#lib/usernames.ts';
 
+type User = ReturnType<typeof requireUser>;
+
+const profile = (me: User) => ({ username: me.username, name: me.name, image: me.image ?? null, accent: me.accent });
+
 /** The signed-in user, or null. */
 export const getMe = query(() => {
 	const me = getRequestEvent().locals.user;
-	return me ? { username: me.username, name: me.name, image: me.image ?? null, accent: me.accent } : null;
+	return me ? profile(me) : null;
 });
+
+/** The signed-in user, for pages that need one: anyone else is sent to /login. */
+export const requireMe = query(() => profile(requireUser()));
 
 /** Changing a username changes every link to that person's splits. */
 export const updateUsername = form(
