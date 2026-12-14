@@ -1,0 +1,32 @@
+import * as v from 'valibot';
+
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+export const ExerciseSchema = v.object({
+	/** Stable across edits, so workout progress kept in the browser survives a reorder. */
+	id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(36)),
+	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Name the lift'), v.maxLength(60)),
+	sets: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20)),
+	/** Free text: "8", "6-8", "AMRAP", "30s". */
+	reps: v.pipe(v.string(), v.trim(), v.nonEmpty('Add reps'), v.maxLength(12))
+});
+
+/** A day with no exercises is a rest day. */
+export const DaySchema = v.object({
+	title: v.pipe(v.string(), v.trim(), v.maxLength(40)),
+	exercises: v.pipe(v.array(ExerciseSchema), v.maxLength(20))
+});
+
+/** A split is a name and a week: always seven days, Monday first. */
+export const SplitSchema = v.object({
+	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Name your split'), v.maxLength(60)),
+	days: v.pipe(v.array(DaySchema), v.length(7))
+});
+
+export type Exercise = v.InferOutput<typeof ExerciseSchema>;
+export type Day = v.InferOutput<typeof DaySchema>;
+export type Split = v.InferOutput<typeof SplitSchema>;
+
+export const emptyWeek = (): Day[] => WEEKDAYS.map(() => ({ title: '', exercises: [] }));
+
+export const trainingDays = (days: Day[]) => days.filter((day) => day.exercises.length > 0).length;

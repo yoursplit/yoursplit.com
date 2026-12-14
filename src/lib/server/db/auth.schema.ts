@@ -12,6 +12,12 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  username: text("username").notNull().unique(),
+  accent: text("accent", {
+    enum: ["blue", "violet", "pink", "ember", "green", "teal"],
+  })
+    .default("blue")
+    .notNull(),
 });
 
 export const session = pgTable(
