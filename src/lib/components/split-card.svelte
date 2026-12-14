@@ -39,7 +39,7 @@
 				<Avatar person={owner} class="hidden size-[26px] md:flex" />
 				<span class="truncate">{owner.username}</span>
 			{/if}
-			<span class="ml-auto shrink-0">{count} {count === 1 ? 'day' : 'days'}</span>
+			<span class={['shrink-0', byline && 'ml-auto']}>{count} {count === 1 ? 'day' : 'days'}</span>
 			{#if split.followers > 0}
 				<span class="inline-flex shrink-0 items-center gap-1" title="Followers">
 					<UsersIcon class="size-3.5 text-faint-foreground" aria-hidden="true" />
