@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, getRequestEvent, query, requested } from '$app/server';
-import { and, desc, eq, ilike, like, or } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, like, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { currentSplit, split, user } from '#lib/server/db/schema.ts';
 import { requireUser } from '#lib/server/guard.ts';
@@ -77,7 +77,8 @@ export const browse = query(
 			.where(
 				and(
 					search ? ilike(split.name, pattern) : undefined,
-					days ? eq(split.trainingDays, days) : undefined
+					// a week with nothing in it is not worth showing
+					days ? eq(split.trainingDays, days) : gt(split.trainingDays, 0)
 				)
 			)
 			.orderBy(desc(followers), desc(split.createdAt), desc(split.id))

@@ -41,6 +41,16 @@ export const totalSets = (day: Day) => day.exercises.reduce((sum, exercise) => s
 export const heaviest = (days: Day[]) =>
 	days.reduce((best, day, i) => (totalSets(day) > totalSets(days[best]) ? i : best), 0);
 
+/** What to call a day: its title, or what kind of day it is. */
+export const dayName = (day: Day) => day.title || (day.exercises.length ? 'Training' : 'Rest');
+
+/** The next day with exercises after `from`, wrapping round the week; undefined when no other day trains. */
+export const nextTrainingDay = (days: Day[], from: number) =>
+	[1, 2, 3, 4, 5, 6].map((step) => (from + step) % 7).find((i) => days[i].exercises.length > 0);
+
+/** "lift" for one, "lifts" otherwise. */
+export const plural = (count: number, word: string) => (count === 1 ? word : `${word}s`);
+
 /** "4×6-8": the one compact target a row shows. */
 export const target = (exercise: Exercise) => `${exercise.sets}×${exercise.reps}`;
 
