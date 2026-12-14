@@ -80,7 +80,7 @@ export const browse = query(
 					days ? eq(split.trainingDays, days) : undefined
 				)
 			)
-			.orderBy(desc(followers), desc(split.createdAt))
+			.orderBy(desc(followers), desc(split.createdAt), desc(split.id))
 			.limit(PAGE + 1)
 			.offset(page * PAGE);
 
@@ -115,9 +115,12 @@ async function freeSlug(userId: string, name: string) {
 	return slug;
 }
 
+/** Enough for anyone, and a ceiling on what one account can store. */
+const MAX_SPLITS = 50;
+
 /**
  * Create a split, or replace one you own when `id` is given. The whole week is one document,
- * so either way it is a single statement. A rename keeps the slug: shared links stay good.
+ * so an edit is a single statement. A rename keeps the slug: shared links stay good.
  */
 export const saveSplit = command(
 	v.object({ id: v.optional(v.pipe(v.string(), v.uuid())), ...SplitSchema.entries }),
@@ -135,25 +138,33 @@ export const saveSplit = command(
 			return { username: me.username, slug: saved.slug };
 		}
 
-		const slug = await freeSlug(me.id, name);
-		const [created] = await db
-			.insert(split)
-			.values({ ...values, userId: me.id, slug })
-			.returning({ id: split.id });
-		// Your first split is the one you follow.
-		await db.insert(currentSplit).values({ userId: me.id, splitId: created.id }).onConflictDoNothing();
-		return { username: me.username, slug };
+		if ((await db.$count(split, eq(split.userId, me.id))) >= MAX_SPLITS) {
+			error(400, `You can have up to ${MAX_SPLITS} splits`);
+		}
+
+		const created = { ...values, id: crypto.randomUUID(), userId: me.id, slug: await freeSlug(me.id, name) };
+		await db.batch([
+			db.insert(split).values(created),
+			// Your first split is the one you follow.
+			db.insert(currentSplit).values({ userId: me.id, splitId: created.id }).onConflictDoNothing()
+		]);
+		return { username: me.username, slug: created.slug };
 	}
 );
 
 export const deleteSplit = command(v.pipe(v.string(), v.uuid()), async (id) => {
 	const me = requireUser({ redirect: false });
-	await db.delete(split).where(and(eq(split.id, id), eq(split.userId, me.id)));
+	const deleted = await db
+		.delete(split)
+		.where(and(eq(split.id, id), eq(split.userId, me.id)))
+		.returning({ id: split.id });
+	if (!deleted.length) error(404, 'Split not found');
 });
 
 /** Follow a split, yours or anyone's: it becomes your Today. */
 export const followSplit = command(v.pipe(v.string(), v.uuid()), async (id) => {
 	const me = requireUser({ redirect: false });
+	if ((await db.$count(split, eq(split.id, id))) === 0) error(404, 'Split not found');
 	await db
 		.insert(currentSplit)
 		.values({ userId: me.id, splitId: id })

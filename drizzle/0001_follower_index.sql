@@ -1,0 +1,1 @@
+CREATE INDEX "current_split_split_id_index" ON "current_split" USING btree ("split_id");

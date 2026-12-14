@@ -1,5 +1,6 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
+import { ACCENTS } from '#lib/accents.ts';
 import { auth } from '#lib/server/auth.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
@@ -11,14 +12,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.user = session.user;
 	}
 
-	return svelteKitHandler({
+	const response = await svelteKitHandler({
 		event,
 		// The page arrives already wearing the user's accent colour, so it never flashes blue.
 		resolve: (event) =>
 			resolve(event, {
-				transformPageChunk: ({ html }) => html.replace('%app.accent%', event.locals.user?.accent ?? 'blue')
+				transformPageChunk: ({ html }) => html.replace('%app.accent%', event.locals.user?.accent ?? ACCENTS[0])
 			}),
 		auth,
 		building
 	});
+
+	response.headers.set('X-Content-Type-Options', 'nosniff');
+	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+	response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+	return response;
 };

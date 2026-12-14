@@ -11,6 +11,8 @@ import { ACCENTS } from '#lib/accents.ts';
 export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
+	// Name and picture come from Google; nothing in the app edits them.
+	disabledPaths: ['/update-user'],
 	database: drizzleAdapter(db, { provider: 'pg' }),
 	socialProviders: {
 		google: {

@@ -1,4 +1,4 @@
-import { jsonb, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import type { Day } from '../../split.ts';
 import { user } from './auth.schema.ts';
 
@@ -26,11 +26,16 @@ export const split = pgTable(
 );
 
 /** The split each user is following: their own or someone else's. It drives Today. */
-export const currentSplit = pgTable('current_split', {
-	userId: text()
-		.primaryKey()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	splitId: uuid()
-		.notNull()
-		.references(() => split.id, { onDelete: 'cascade' })
-});
+export const currentSplit = pgTable(
+	'current_split',
+	{
+		userId: text()
+			.primaryKey()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		splitId: uuid()
+			.notNull()
+			.references(() => split.id, { onDelete: 'cascade' })
+	},
+	// Browse counts and orders by followers.
+	(t) => [index().on(t.splitId)]
+);

@@ -1,11 +1,12 @@
 import { dev } from '$app/env';
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { currentSplit, split, user } from '#lib/server/db/schema.ts';
 import { trainingDays, type Day } from '#lib/split.ts';
 import { slugify } from '#lib/usernames.ts';
+import type { RequestHandler } from './$types';
 
 /** Sample data for local development: opening /dev/seed fills an empty database with a few splits. */
 
@@ -95,9 +96,9 @@ async function signUp(name: string) {
 	return row.id;
 }
 
-export async function GET() {
+export const GET: RequestHandler = async () => {
 	if (!dev) error(404, 'Not found');
-	if ((await db.$count(split)) > 0) return json({ seeded: false });
+	if ((await db.$count(split)) > 0) return Response.json({ seeded: false });
 
 	// A few accounts that only follow, so the follower counts are not all zero.
 	const fans: string[] = [];
@@ -115,5 +116,5 @@ export async function GET() {
 		}
 	}
 
-	return json({ seeded: true });
-}
+	return Response.json({ seeded: true });
+};

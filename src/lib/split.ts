@@ -2,7 +2,7 @@ import * as v from 'valibot';
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
-export const ExerciseSchema = v.object({
+const ExerciseSchema = v.object({
 	/** Stable across edits, so workout progress kept in the browser survives a reorder. */
 	id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(36)),
 	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Name the lift'), v.maxLength(60)),
@@ -12,9 +12,14 @@ export const ExerciseSchema = v.object({
 });
 
 /** A day with no exercises is a rest day. */
-export const DaySchema = v.object({
+const DaySchema = v.object({
 	title: v.pipe(v.string(), v.trim(), v.maxLength(40)),
-	exercises: v.pipe(v.array(ExerciseSchema), v.maxLength(20))
+	exercises: v.pipe(
+		v.array(ExerciseSchema),
+		v.maxLength(20),
+		// lists are keyed by id
+		v.check((exercises) => new Set(exercises.map((exercise) => exercise.id)).size === exercises.length)
+	)
 });
 
 /** A split is a name and a week: always seven days, Monday first. */
@@ -25,7 +30,6 @@ export const SplitSchema = v.object({
 
 export type Exercise = v.InferOutput<typeof ExerciseSchema>;
 export type Day = v.InferOutput<typeof DaySchema>;
-export type Split = v.InferOutput<typeof SplitSchema>;
 
 export const emptyWeek = (): Day[] => WEEKDAYS.map(() => ({ title: '', exercises: [] }));
 
