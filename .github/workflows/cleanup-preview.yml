@@ -17,6 +17,9 @@ jobs:
   cleanup:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
     env:
       CF_SEND_TELEMETRY: 'false'
       PREVIEW_NAME: pr-${{ github.event.number }}
@@ -38,3 +41,11 @@ jobs:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           branch: preview/${{ env.PREVIEW_NAME }}
+      # Tells GitHub the preview is gone, so the pull request stops linking to it.
+      - if: always()
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/deployments" -f environment=preview -f ref="$HEAD_REF" --jq '.[].id' |
+            xargs -I{} gh api -X POST "repos/$GITHUB_REPOSITORY/deployments/{}/statuses" -f state=inactive --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
