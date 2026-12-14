@@ -72,7 +72,7 @@
 
 <svelte:window bind:scrollY />
 
-<ModeWatcher themeColors={{ light: '#fafafa', dark: '#0a0a0a' }} />
+<ModeWatcher defaultMode="light" themeColors={{ light: '#fafafa', dark: '#0a0a0a' }} />
 <Toaster />
 
 <header
