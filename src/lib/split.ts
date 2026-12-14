@@ -30,3 +30,15 @@ export type Split = v.InferOutput<typeof SplitSchema>;
 export const emptyWeek = (): Day[] => WEEKDAYS.map(() => ({ title: '', exercises: [] }));
 
 export const trainingDays = (days: Day[]) => days.filter((day) => day.exercises.length > 0).length;
+
+export const totalSets = (day: Day) => day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
+
+/** The index of the week's heaviest day (most sets); the first day when the week is empty. */
+export const heaviest = (days: Day[]) =>
+	days.reduce((best, day, i) => (totalSets(day) > totalSets(days[best]) ? i : best), 0);
+
+/** "4×6-8": the one compact target a row shows. */
+export const target = (exercise: Exercise) => `${exercise.sets}×${exercise.reps}`;
+
+/** Today as an index into a week that starts on Monday. Uses the clock where it runs. */
+export const todayIndex = () => (new Date().getDay() + 6) % 7;

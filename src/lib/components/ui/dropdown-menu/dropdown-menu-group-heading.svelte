@@ -17,6 +17,6 @@
 	bind:ref
 	data-slot="dropdown-menu-group-heading"
 	data-inset={inset}
-	class={cn("text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7", className)}
+	class={cn("text-muted-foreground px-2.5 py-1.5 text-xs font-label data-inset:pl-8", className)}
 	{...restProps}
 />

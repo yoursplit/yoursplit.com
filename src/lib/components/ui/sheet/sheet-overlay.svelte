@@ -13,7 +13,7 @@
 	bind:ref
 	data-slot="sheet-overlay"
 	class={cn(
-		"bg-black/10 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 z-50 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+		"bg-overlay supports-backdrop-filter:backdrop-blur-[4px] fixed inset-0 z-50 duration-500 ease-sheet data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
 		className
 	)}
 	{...restProps}

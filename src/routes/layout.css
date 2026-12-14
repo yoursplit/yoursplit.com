@@ -45,9 +45,14 @@
 	--sidebar-border: oklch(0.922 0 0);
 	--sidebar-ring: oklch(0.708 0 0);
 
-	/* A third, quieter text colour, and a surface one step below a card. */
+	/* A third, quieter text colour, a surface one step below a card, and one raised on a filled track
+	   (the selected pill of a segmented control or of the week's day letters). */
 	--faint-foreground: #8f8f8f;
 	--well: #f4f4f4;
+	--raised: #ffffff;
+	--overlay: rgb(0 0 0 / 16%);
+	/* Labels, rows and buttons are 500; light type on black reads heavier, so dark takes 450. */
+	--weight-label: 500;
 
 	/* The one colour. A preset gives --brand-l and --brand-d; the rest is mixed from it. */
 	--brand: var(--brand-l);
@@ -59,10 +64,31 @@
 	/* Everything drawn (a week's bars, a dial's arcs) is on this grey ramp: light for a light day. */
 	--ramp-light: oklch(0.925 0.004 286);
 	--ramp-deep: oklch(0.69 0.012 286);
+	--ramp-mid: color-mix(in oklab, var(--ramp-deep) 45%, var(--ramp-light));
 	--ramp-highlight: rgb(255 255 255 / 55%);
+	/* A card in a grid rests one step lighter, so the page's one big drawing stays the darkest. */
+	--ramp-quiet-light: oklch(0.94 0.003 286);
+	--ramp-quiet-deep: oklch(0.76 0.01 286);
+
+	/* The lit day: the one coloured bar of a week drawing. A bright top running into a deep foot, a
+	   1px lip, a soft halo with light falling under it, and a pool of light on the line it stands on. */
+	--heat-fill: linear-gradient(
+		to bottom,
+		color-mix(in oklab, var(--brand) 76%, var(--brand-tint)) 0%,
+		color-mix(in oklab, var(--brand) 93%, var(--brand-tint)) 28%,
+		var(--brand) 58%,
+		color-mix(in oklab, var(--brand) 90%, var(--brand-deep)) 100%
+	);
+	--heat-lip:
+		inset 0 1px 0 rgb(255 255 255 / 50%), inset 0 -8px 16px -8px color-mix(in oklab, var(--brand-deep) 25%, transparent);
+	--heat-halo: 32%;
+	--heat-pool: 30%;
 
 	/* Depth is a hairline ring plus a few soft layers, never one dark shadow. */
 	--elevation-raised: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px -1px rgb(0 0 0 / 6%), 0 2px 4px 0 rgb(0 0 0 / 4%);
+	--elevation-raised-hover: 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 8%), 0 2px 4px 0 rgb(0 0 0 / 6%);
+	/* A filled track pressed into the page: search fields, segmented controls. */
+	--elevation-well: inset 0 1px 2px rgb(0 0 0 / 6%), inset 0 0 0 1px rgb(0 0 0 / 4%);
 	--elevation-floating:
 		0 0 0 1px rgb(0 0 0 / 7%), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%),
 		0 16px 24px -8px rgb(0 0 0 / 6%);
@@ -110,6 +136,9 @@
 
 	--faint-foreground: #717171;
 	--well: #0f0f0f;
+	--raised: #343434;
+	--overlay: rgb(0 0 0 / 60%);
+	--weight-label: 450;
 
 	--brand: var(--brand-d);
 	--brand-foreground: #0a0a0a;
@@ -119,8 +148,14 @@
 	--ramp-light: oklch(0.33 0.005 286);
 	--ramp-deep: oklch(0.66 0.01 286);
 	--ramp-highlight: rgb(255 255 255 / 14%);
+	--ramp-quiet-light: oklch(0.28 0.005 286);
+	--ramp-quiet-deep: oklch(0.52 0.009 286);
+	--heat-halo: 48%;
+	--heat-pool: 45%;
 
 	--elevation-raised: 0 0 0 1px rgb(255 255 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 5%);
+	--elevation-raised-hover: 0 0 0 1px rgb(255 255 255 / 14%), inset 0 1px 0 rgb(255 255 255 / 5%);
+	--elevation-well: inset 0 1px 2px rgb(0 0 0 / 50%), inset 0 0 0 1px rgb(255 255 255 / 3%);
 	--elevation-floating:
 		0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 5%), 0 8px 24px -8px rgb(0 0 0 / 60%);
 	--elevation-card:
@@ -204,8 +239,23 @@
 	--color-brand-deep: var(--brand-deep);
 	--color-ramp-light: var(--ramp-light);
 	--color-ramp-deep: var(--ramp-deep);
+	--color-ramp-mid: var(--ramp-mid);
 	--color-ramp-highlight: var(--ramp-highlight);
+	--color-raised: var(--raised);
+	--color-overlay: var(--overlay);
+	--font-weight-label: var(--weight-label);
+	/* The design's scale is 13 / 15 / 20 / 40 / 56+: xs and sm are moved up a step to 13 and 15. */
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.3;
+	--text-sm: 0.9375rem;
+	--text-sm--line-height: 1.4;
+	--tracking-display: -0.055em;
+	/* md is where the phone layout ends (720px), lg where the desktop compositions start (1000px). */
+	--breakpoint-md: 45rem;
+	--breakpoint-lg: 62.5rem;
 	--shadow-raised: var(--elevation-raised);
+	--shadow-raised-hover: var(--elevation-raised-hover);
+	--shadow-well: var(--elevation-well);
 	--shadow-floating: var(--elevation-floating);
 	--shadow-card: var(--elevation-card);
 	--shadow-overlay: var(--elevation-overlay);
@@ -213,6 +263,7 @@
 	--radius-card: 1.75rem;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 	/* Springs as easing curves: one with a little settle, one livelier. */
 	--ease-spring: linear(
 		0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%,
@@ -234,10 +285,41 @@
 	* {
 		@apply border-border outline-ring/50;
 	}
-	body {
-		@apply bg-background text-foreground;
-	}
 	html {
-		@apply font-sans;
+		@apply bg-background font-sans antialiased;
+		font-synthesis: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		@apply bg-background text-foreground text-sm;
+		overflow-x: clip;
+	}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+	p {
+		text-wrap: pretty;
+	}
+	::selection {
+		@apply bg-foreground text-background;
+	}
+	/* not tabindex="-1": menus and dialogs focus their panel, which is no place to draw a ring */
+	:where(a, button, input, textarea, select, [tabindex]:not([tabindex='-1'])):focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* Reduced motion keeps every end state and drops the movement on the way there. Svelte's own
+	   transitions run in JavaScript, so components also check `prefersReducedMotion`. */
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 1ms !important;
+			animation-delay: 0s !important;
+			transition-duration: 1ms !important;
+			transition-delay: 0s !important;
+		}
 	}
 }
