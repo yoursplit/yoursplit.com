@@ -8,10 +8,10 @@ export const variables = defineEnvVars({
 	BETTER_AUTH_SECRET: {
 		description: 'Secret used to sign tokens. For production use 32 characters generated with high entropy. See [Better Auth installation](https://www.better-auth.com/docs/installation).'
 	},
-	GITHUB_CLIENT_ID: {
-		description: 'GitHub OAuth client ID. See [Better Auth GitHub provider](https://www.better-auth.com/docs/authentication/github).'
+	GOOGLE_CLIENT_ID: {
+		description: 'Google OAuth client ID. See [Better Auth Google provider](https://www.better-auth.com/docs/authentication/google).'
 	},
-	GITHUB_CLIENT_SECRET: {
-		description: 'GitHub OAuth client secret. See [Better Auth GitHub provider](https://www.better-auth.com/docs/authentication/github).'
+	GOOGLE_CLIENT_SECRET: {
+		description: 'Google OAuth client secret. See [Better Auth Google provider](https://www.better-auth.com/docs/authentication/google).'
 	}
 });

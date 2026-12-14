@@ -17,12 +17,12 @@ export const load: PageServerLoad = (event) => {
 export const actions: Actions = {
 	signInSocial: async (event) => {
 		const formData = await event.request.formData();
-		const provider = parseEntry(formData.get('provider')) || 'github';
+		const provider = parseEntry(formData.get('provider')) || 'google';
 		const callbackURL = parseEntry(formData.get('callbackURL')) || '/demo/better-auth';
 
 		const result = await auth.api.signInSocial({
 			body: {
-				provider: provider as "github",
+				provider: provider as "google",
 				callbackURL
 			}
 		});
