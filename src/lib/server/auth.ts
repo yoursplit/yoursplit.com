@@ -1,18 +1,35 @@
-import { ORIGIN, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from '$app/env/private';
+import {
+	ORIGIN,
+	BETTER_AUTH_SECRET,
+	GOOGLE_CLIENT_ID,
+	GOOGLE_CLIENT_SECRET,
+	OAUTH_PROXY_SECRET
+} from '$app/env/private';
 import { dev } from '$app/env';
 import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { oAuthProxy } from 'better-auth/plugins/oauth-proxy';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { pickUsername } from '#lib/server/username.ts';
 import { ACCENTS } from '#lib/accents.ts';
 
+// Google only redirects to production. A preview has its own address, so it signs in through
+// production: production takes Google's answer and hands the profile to the preview, encrypted
+// with a secret the two share. Without that secret, as on a laptop, sign-in goes straight to Google.
+const PRODUCTION = 'https://yoursplit.com';
+
 export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
-	// Name and picture come from Google; nothing in the app edits them.
-	disabledPaths: ['/update-user'],
+	disabledPaths: [
+		// Name and picture come from Google; nothing in the app edits them.
+		'/update-user',
+		// Production hands profiles on but never signs anyone in from one, so the shared secret
+		// is no way into production.
+		...(ORIGIN === PRODUCTION ? ['/callback/google/oauth-proxy', '/oauth-proxy-callback'] : [])
+	],
 	database: drizzleAdapter(db, { provider: 'pg' }),
 	socialProviders: {
 		google: {
@@ -39,6 +56,9 @@ export const auth = betterAuth({
 		}
 	},
 	plugins: [
+		...(OAUTH_PROXY_SECRET
+			? [oAuthProxy({ productionURL: PRODUCTION, secret: OAUTH_PROXY_SECRET })]
+			: []),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });

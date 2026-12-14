@@ -63,7 +63,7 @@ Three workflows do the work:
 | `Deploy preview` | A pull request is opened or updated | Checks and builds it. A pull request from a branch of this repository also gets a [preview](https://developers.cloudflare.com/workers/previews/): its own copy of the Worker on its own [Neon branch](https://neon.com/docs/guides/branching-github-actions), copied from production, with the pull request's migrations applied. GitHub shows it on the pull request as a deployment, with a link. |
 | `Cleanup preview` | A pull request is closed | Deletes its preview and its database branch. |
 
-A pull request from a fork is checked and built but gets no preview, because it gets no secrets. Nobody can sign in on a preview yet: Google only redirects to the production address.
+A pull request from a fork is checked and built but gets no preview, because it gets no secrets. Google only redirects to the production address, so a preview signs in through production with Better Auth's [OAuth proxy](https://www.better-auth.com/docs/plugins/oauth-proxy): production takes Google's answer and hands the profile to the preview, encrypted with a secret the two share.
 
 They need this in the repository settings:
 
@@ -75,8 +75,10 @@ They need this in the repository settings:
 | `NEON_PROJECT_ID` | Variable | The Neon project. |
 | `DATABASE_URL` | Secret of the `production` environment | The production database, for migrations. Limit that environment to `main`, so a pull request cannot read it. |
 | `BETTER_AUTH_SECRET` | Secret of the `preview` environment | A random string for previews, different from production's. |
+| `OAUTH_PROXY_SECRET` | Secret of the `preview` environment | The same value as `OAUTH_PROXY_SECRET` on the production Worker. |
+| `GOOGLE_CLIENT_ID` | Variable | The Google OAuth client ID, which a preview needs to start a sign-in. |
 
-In production the Worker reads the same five variables as `.env`. They are set once on the Worker as secrets, not in the repository:
+In production the Worker reads the same five variables as `.env`, plus `OAUTH_PROXY_SECRET`. They are set once on the Worker as secrets, not in the repository:
 
 ```sh
 npx cf workers secrets update ORIGIN --worker yoursplit --text "https://yoursplit.com"

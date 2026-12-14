@@ -38,6 +38,7 @@ Most of this tech stack had a recent major version, so your training data is lik
 ## Auth
 
 - Better Auth, configured in `src/lib/server/auth.ts`. Google is the only way to sign in.
+- A preview deployment has its own address, which Google will not redirect to, so it signs in through production with the OAuth proxy plugin. `OAUTH_PROXY_SECRET` is shared by production and previews and switches the plugin on; without it, as in local development, sign-in goes straight to Google. Production never signs anyone in from a proxied profile: those paths are disabled there.
 - Email and password is enabled in development only, for `/dev/login?as=<name>`, so the app can be run and tested without Google credentials. Keep everything under `src/routes/dev` behind the `dev` check.
 
 ## Deployment

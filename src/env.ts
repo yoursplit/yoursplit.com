@@ -3,8 +3,8 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import * as v from 'valibot';
 
 /**
- * Every variable is required to run the app. A build has no secrets but still loads the server
- * code, so there each one falls back to a stand-in that only has to parse.
+ * Every variable but the last is required to run the app. A build has no secrets but still loads
+ * the server code, so there each one falls back to a stand-in that only has to parse.
  */
 const required = (standIn: string) => (building ? v.optional(v.string(), standIn) : v.string());
 
@@ -28,5 +28,9 @@ export const variables = defineEnvVars({
 	GOOGLE_CLIENT_SECRET: {
 		description: 'Google OAuth client secret. See [Better Auth Google provider](https://www.better-auth.com/docs/authentication/google).',
 		schema: required('')
+	},
+	OAUTH_PROXY_SECRET: {
+		description: 'Optional. Shared by production and its previews, so a preview can sign in through production. See [Better Auth OAuth Proxy](https://www.better-auth.com/docs/plugins/oauth-proxy).',
+		schema: v.optional(v.string())
 	}
 });
