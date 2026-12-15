@@ -13,6 +13,7 @@
 	import DialNumber from '#lib/components/dial-number.svelte';
 	import Tick from '#lib/components/tick.svelte';
 	import WorkoutLifts from '#lib/components/workout-lifts.svelte';
+	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 
@@ -195,13 +196,16 @@
 
 			<div class="flex flex-1 flex-col items-center justify-center gap-7 self-stretch lg:contents">
 				<div class="grid justify-items-center gap-3.5 text-center lg:col-start-1">
-					<h1 class="grid text-xl leading-tight font-semibold tracking-[-0.03em] lg:text-[32px] lg:leading-[1.1] lg:tracking-[-0.045em]">
-						{#key mode === 'done' ? 'done' : lift.id}
-							<span class="col-start-1 row-start-1" in:morph={{ y: 6, blur: 2, duration: 150 }} out:morph={{ y: -6, blur: 2, duration: 150 }}>
-								{mode === 'done' ? title : lift.name}
-							</span>
-						{/key}
-					</h1>
+					<div class="flex min-w-0 items-center gap-1">
+						<h1 class="grid min-w-0 text-xl leading-tight font-semibold tracking-[-0.03em] wrap-anywhere lg:text-[32px] lg:leading-[1.1] lg:tracking-[-0.045em]">
+							{#key mode === 'done' ? 'done' : lift.id}
+								<span class="col-start-1 row-start-1" in:morph={{ y: 6, blur: 2, duration: 150 }} out:morph={{ y: -6, blur: 2, duration: 150 }}>
+									{mode === 'done' ? title : lift.name}
+								</span>
+							{/key}
+						</h1>
+						{#if mode !== 'done'}<ExerciseDemo name={lift.name} />{/if}
+					</div>
 					{#if mode !== 'done'}
 						{const done = $derived(workout.doneOf(lift))}
 						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {lift.reps} reps each">

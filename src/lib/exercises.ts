@@ -71,9 +71,17 @@ export const exercises = [
 	'Triceps Extension',
 	'Triceps Pushdown',
 	'Walking Lunge'
-];
+] as const;
+
+export type ExerciseName = (typeof exercises)[number];
 
 const normalize = (text: string) => text.toLowerCase().replace(/[\s'’-]/g, '');
+
+/** Only complete names get a demo. A custom lift may contain the name of a different exercise. */
+export function exerciseName(text: string) {
+	const key = normalize(text);
+	return exercises.find((name) => normalize(name) === key);
+}
 
 export function suggestions(text: string) {
 	const query = normalize(text);

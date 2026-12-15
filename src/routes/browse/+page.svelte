@@ -133,24 +133,27 @@
 			{/each}
 		</div>
 
-		<label class="relative max-md:order-first md:w-70">
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-4.5 size-4.5 -translate-y-1/2 stroke-[1.75] text-faint-foreground md:left-3.5 md:size-4"
-				aria-hidden="true"
-			/>
-			<Input
-				name="q"
-				bind:ref={field}
-				bind:value={text}
-				oninput={() => show(200)}
-				placeholder="Search…"
-				aria-label="Search splits"
-				autocomplete="off"
-				enterkeyhint="search"
-				spellcheck={false}
-				class="h-12 rounded-full pl-12 md:h-10 md:pl-10"
-			/>
-		</label>
+		<div class="flex items-center gap-2 max-md:order-first">
+			<label class="relative min-w-0 max-md:flex-1 md:w-52 lg:w-70">
+				<SearchIcon
+					class="pointer-events-none absolute top-1/2 left-4.5 size-4.5 -translate-y-1/2 stroke-[1.75] text-faint-foreground md:left-3.5 md:size-4"
+					aria-hidden="true"
+				/>
+				<Input
+					name="q"
+					bind:ref={field}
+					bind:value={text}
+					oninput={() => show(200)}
+					placeholder="Search…"
+					aria-label="Search splits"
+					autocomplete="off"
+					enterkeyhint="search"
+					spellcheck={false}
+					class="h-12 rounded-full pl-12 md:h-10 md:pl-10"
+				/>
+			</label>
+			<Button variant="secondary" href="/browse/exercises">Exercises</Button>
+		</div>
 	</form>
 
 	{#if list.splits.length === 0}

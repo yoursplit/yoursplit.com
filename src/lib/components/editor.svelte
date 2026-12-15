@@ -21,6 +21,7 @@
 	import { SplitSchema, WEEKDAYS, emptyWeek, target, type Day } from '#lib/split.ts';
 	import DayTotals from '#lib/components/day-totals.svelte';
 	import LiftPicker from '#lib/components/lift-picker.svelte';
+	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
 	import Stepper from '#lib/components/stepper.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -404,8 +405,10 @@
 													/>
 													<span class="text-muted-foreground">reps</span>
 												</label>
-												<!-- on a phone its text lines up with the lift's name -->
-												<Button variant="quiet" class="justify-self-start max-md:-ml-3 max-md:px-3" onclick={() => remove(i)}>Remove</Button>
+												<div class="flex items-center justify-between gap-2 max-md:-mx-2">
+													<ExerciseDemo name={lift.name} label />
+													<Button variant="quiet" onclick={() => remove(i)}>Remove</Button>
+												</div>
 											</div>
 										</div>
 									{/if}

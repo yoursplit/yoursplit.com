@@ -20,7 +20,7 @@
 	let open = $state(false);
 	let viewport = $state<HTMLElement | null>(null);
 	const matches = $derived(suggestions(name));
-	const custom = $derived(name.trim() && !matches.includes(name.trim()));
+	const custom = $derived(name.trim() && !matches.some((match) => match === name.trim()));
 </script>
 
 <Combobox.Root type="single" bind:open inputValue={name} value={name} allowDeselect={false} onValueChange={(value) => (name = value)}>
