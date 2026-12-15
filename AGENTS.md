@@ -27,6 +27,7 @@ Most of this tech stack had a recent major version, so your training data is lik
 - Data is read and written through remote functions in `src/lib/*.remote.ts`, validated with Valibot. There are no `+page.server.ts` loads or form actions, and the only `+server.ts` routes are the dev-only ones under `src/routes/dev`.
 - Every remote function that needs a signed-in user calls `requireUser` from `src/lib/server/guard.ts` itself: a check in the page does not protect the function behind it. Pages that need sign-in await `requireMe()`.
 - A split is one row: its week is a JSON array of seven days, Monday first, typed in `src/lib/split.ts`. A day with no exercises is a rest day.
+- Exercise suggestions live in `src/lib/exercises.ts`. Custom names are allowed. A lift's `id` identifies its row for workout progress, even when the same lift appears twice.
 - Following a split makes it your Today; a user follows one split at a time. The button for it reads "Use this split". Workout progress stays in the browser (`src/lib/workout.svelte.ts`); nothing about a workout is stored on the server.
 
 ## Database
