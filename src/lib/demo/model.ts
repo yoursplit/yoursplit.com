@@ -117,20 +117,34 @@ export class Model {
 		for (const side of sides) this.rail(along(handle, x, side * 0.106), along(center, x, side * 0.07), 0.017);
 	}
 
-	torso(hip: Point, up: Point, headUp: Point, right: Point, time: number) {
-		const forward = right.clone().cross(up);
-		const shoulder = along(hip, up, 0.449);
-		const orientation = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, forward));
-		const torso = this.part(this.cylinder, this.ink, along(hip, up, 0.245), v(0.164, 0.39, 0.126));
-		torso.quaternion.copy(orientation);
-		for (const h of [0.05, 0.44]) {
-			this.part(this.sphere, this.ink, along(hip, up, h), v(0.164, 0.15, 0.126)).quaternion.copy(orientation);
+	torso(
+		hip: Point, up: Point, headUp: Point, right: Point, time: number,
+		lower: Point, shoulder: Point, supportedHead: boolean
+	) {
+		const segment = (start: Point, axis: Point, length: number) => {
+			const orientation = new T.Quaternion().setFromRotationMatrix(
+				new T.Matrix4().makeBasis(right, axis, right.clone().cross(axis))
+			);
+			const torso = this.part(this.cylinder, this.ink, along(start, axis, length / 2), v(0.164, length, 0.126));
+			torso.quaternion.copy(orientation);
+			for (const h of [0, length]) {
+				this.part(this.sphere, this.ink, along(start, axis, h), v(0.164, 0.15, 0.126)).quaternion.copy(orientation);
+			}
+		};
+		const pelvis = along(hip, lower, 0.05);
+		if (lower === up) segment(pelvis, up, 0.39);
+		else {
+			// Keep the lumbar segment down while the upper trunk curls.
+			segment(pelvis, lower, 0.13);
+			segment(along(hip, lower, 0.18), up, 0.26);
 		}
 		const face = right.clone().cross(headUp);
-		const head = along(along(along(hip, up, 0.59), headUp, 0.147), face, 0.014);
+		const head = along(along(along(shoulder, supportedHead ? headUp : up, 0.141), headUp, 0.147), face, 0.014);
 		this.capsule(shoulder, head, 0.057);
 		const rotation = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, headUp, face));
-		this.part(this.sphere, this.ink, head, v(0.142, 0.148, 0.141)).quaternion.copy(rotation);
+		const faceMesh = this.part(this.sphere, this.ink, head, v(0.142, 0.148, 0.141));
+		faceMesh.name = 'head';
+		faceMesh.quaternion.copy(rotation);
 		this.part(this.band, this.blue, head, v(1, 1, 1)).quaternion.copy(rotation);
 		const blink = Math.min(1, Math.abs(time - 0.963) / 0.021);
 		for (const side of sides) {
