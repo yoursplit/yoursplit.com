@@ -43,6 +43,6 @@
 	<!-- a preview: the link already names the split, so readers skip the lifts -->
 	<div class="pointer-events-none grid lg:col-start-3 lg:row-start-1 lg:mb-7.5" aria-hidden="true">
 		<p class="pb-1 text-xs font-label text-muted-foreground max-md:hidden">{dayName(split.days[top])}</p>
-		<Lifts exercises={split.days[top].exercises.slice(0, 4)} class="-mx-3 max-md:[&>li:nth-child(4)]:hidden" />
+		<Lifts preview exercises={split.days[top].exercises.slice(0, 4)} class="-mx-3 max-md:[&>li:nth-child(4)]:hidden" />
 	</div>
 </a>

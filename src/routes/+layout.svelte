@@ -29,7 +29,7 @@
 	const section = $derived.by(() => {
 		if (path === '/today' || path === '/workout') return 'today';
 		if (me && (path === '/new' || path === `/${me.username}` || path.startsWith(`/${me.username}/`))) return 'mine';
-		if (path === '/browse' || (fromBrowse && page.route.id?.startsWith('/[username=username]'))) return 'browse';
+		if (path === '/browse' || path === '/browse/exercises' || (fromBrowse && page.route.id?.startsWith('/[username=username]'))) return 'browse';
 		return null;
 	});
 

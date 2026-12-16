@@ -6,12 +6,14 @@
 <script lang="ts">
 	import { target, type Exercise } from '#lib/split.ts';
 	import { cn } from '#lib/utils.ts';
+	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
 
 	let {
 		exercises,
 		current = null,
 		hot = $bindable(null),
 		large = false,
+		preview = false,
 		class: className
 	}: {
 		exercises: Exercise[];
@@ -21,6 +23,8 @@
 		hot?: number | null;
 		/** Today's list: 56px rows, and from lg 20px names and 15px targets. */
 		large?: boolean;
+		/** Browse's linked card is a single target. */
+		preview?: boolean;
 		class?: string;
 	} = $props();
 </script>
@@ -42,6 +46,9 @@
 			<span class={['min-w-0 flex-1 truncate font-label tracking-[-0.01em]', large && 'lg:text-xl lg:tracking-[-0.02em]']}>
 				{exercise.name}
 			</span>
+			{#if !preview}
+				<ExerciseDemo name={exercise.name} />
+			{/if}
 			<span
 				class={[
 					'shrink-0 font-mono text-xs leading-none tabular-nums',

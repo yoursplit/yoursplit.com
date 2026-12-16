@@ -7,6 +7,7 @@ Build your weekly workout split and share it with a link.
 - **[Svelte](https://svelte.dev)** (Svelte 5) - frontend framework
 - **[SvelteKit](https://svelte.dev/docs/kit)** (SvelteKit 3) - full-stack framework
 - **[Tailwind CSS](https://tailwindcss.com)** (Tailwind 4) - styling
+- **[Three.js](https://threejs.org/)** - browser-rendered exercise demos
 - **[shadcn-svelte](https://shadcn-svelte.com)** - UI components (built on **[bits-ui](https://bits-ui.com)**)
 - **[Better Auth](https://better-auth.com)** - authentication (Google sign-in)
 - **[Drizzle ORM](https://orm.drizzle.team)** - database queries and migrations
@@ -39,6 +40,12 @@ npm run dev
 You do not need Google credentials to work on the app. In development, opening `/dev/login?as=alice` signs you in as a test user called alice (any name works), and `/dev/seed` fills an empty database with a few sample splits. Neither route exists in a production build.
 
 `npm run dev` runs the app in Node. To run the built app the way it is deployed, in Cloudflare's local Workers runtime, use `npm run build` and then `npm run preview`.
+
+## Exercise demos
+
+Open `/browse/exercises` to try all the movements without signing in. The player loads Three.js in the browser when mounted. With reduced motion enabled, press Play to start. A short text description is available even without WebGL 2.
+
+Run `node --test tests/exercises.test.ts` on Node 24 or newer to check the catalog and animation loops.
 
 ## Changing the Database
 

@@ -1,6 +1,6 @@
 <!--
 	The split editor, for a new split and for one you own. The name, then the week card: the week
-	switches days, the day takes a name, and its lifts are typed, stepped, moved and removed. Nothing
+	switches days, the day takes a name, and its lifts are picked or typed, moved and removed. Nothing
 	is saved until Save; leaving with changes asks first.
 -->
 <script lang="ts">
@@ -20,6 +20,8 @@
 	import { deleteSplit, saveSplit } from '#lib/splits.remote.ts';
 	import { SplitSchema, WEEKDAYS, emptyWeek, target, type Day } from '#lib/split.ts';
 	import DayTotals from '#lib/components/day-totals.svelte';
+	import LiftPicker from '#lib/components/lift-picker.svelte';
+	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
 	import Stepper from '#lib/components/stepper.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -340,19 +342,12 @@
 								>
 									<div class="flex min-h-13 items-center gap-2 rounded-lg pr-1 pl-3 transition-colors duration-150 ease-out hover:bg-muted">
 										<label for="lift-{lift.id}" class="sr-only">Lift {i + 1}</label>
-										<input
-											id="lift-{lift.id}"
-											bind:value={lift.name}
-											maxlength="60"
-											placeholder="Lift name"
-											autocomplete="off"
-											autocapitalize="words"
-											enterkeyhint="next"
-											aria-invalid={!!nameProblem || undefined}
-											aria-describedby={nameProblem ? `problem-${lift.id}` : undefined}
-											class="h-13 min-w-0 flex-1 scroll-my-28 bg-transparent font-label text-base tracking-[-0.01em] outline-none placeholder:text-faint-foreground md:text-sm"
+										<LiftPicker
+											id={lift.id}
+											bind:name={lift.name}
+											invalid={!!nameProblem}
 											onfocus={() => (open = lift.id)}
-											onkeydown={(event) => onenter(event, i)}
+											onenter={(event) => onenter(event, i)}
 										/>
 										<button
 											type="button"
@@ -410,8 +405,10 @@
 													/>
 													<span class="text-muted-foreground">reps</span>
 												</label>
-												<!-- on a phone its text lines up with the lift's name -->
-												<Button variant="quiet" class="justify-self-start max-md:-ml-3 max-md:px-3" onclick={() => remove(i)}>Remove</Button>
+												<div class="flex items-center justify-between gap-2 max-md:-mx-2">
+													<ExerciseDemo name={lift.name} label />
+													<Button variant="quiet" onclick={() => remove(i)}>Remove</Button>
+												</div>
 											</div>
 										</div>
 									{/if}
