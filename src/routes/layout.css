@@ -192,9 +192,18 @@
 	--brand-l: #e5368f;
 	--brand-d: #ff5fa8;
 }
+[data-accent='red'] {
+	--brand-l: #dc2626;
+	--brand-d: #ff5252;
+}
 [data-accent='ember'] {
 	--brand-l: #f65311;
 	--brand-d: #ff7333;
+}
+[data-accent='yellow'] {
+	--brand-l: #ffbf24;
+	--brand-d: #ffd354;
+	--brand-foreground: #171717;
 }
 [data-accent='green'] {
 	--brand-l: #12a150;

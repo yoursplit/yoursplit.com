@@ -14,7 +14,7 @@ export const user = pgTable("user", {
     .notNull(),
   username: text("username").notNull().unique(),
   accent: text("accent", {
-    enum: ["blue", "violet", "pink", "ember", "green", "teal"],
+    enum: ["blue", "violet", "pink", "red", "ember", "yellow", "green", "teal"],
   })
     .default("blue")
     .notNull(),

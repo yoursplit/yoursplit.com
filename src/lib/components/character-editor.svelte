@@ -77,9 +77,9 @@
 			</ToggleGroup.Root>
 		</div>
 	</div>
-	<div inert={!!saveCharacter.pending} class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
+	<div inert={!!saveCharacter.pending} class="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-5">
 		<h3 id="accent" class="text-sm font-label">Character and app colour</h3>
-		<RadioGroup.Root value={preview.accent} onValueChange={(next) => (edits.accent = next as Accent)} orientation="horizontal" aria-labelledby="accent" class="py-1">
+		<RadioGroup.Root value={preview.accent} onValueChange={(next) => (edits.accent = next as Accent)} orientation="horizontal" aria-labelledby="accent" class="w-70 max-w-full py-1 pointer-coarse:w-86">
 			<AccentSwatches value={preview.accent}>
 				{#snippet item(id, props)}
 					<RadioGroup.Item value={id} {...props} />
