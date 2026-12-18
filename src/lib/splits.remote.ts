@@ -8,7 +8,10 @@ import { requireUser } from '#lib/server/guard.ts';
 import { SplitSchema, trainingDays } from '#lib/split.ts';
 import { slugify } from '#lib/usernames.ts';
 
-const owner = { username: user.username, name: user.name, image: user.image };
+const owner = {
+	username: user.username, name: user.name, accent: user.accent,
+	headwear: user.headwear, eyes: user.eyes, glasses: user.glasses, wristbands: user.wristbands, shoes: user.shoes
+};
 
 /** How many people follow a split. */
 const followers = db.$count(currentSplit, eq(currentSplit.splitId, split.id));

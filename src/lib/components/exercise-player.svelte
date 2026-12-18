@@ -5,11 +5,11 @@
 	import Rotate3dIcon from '@lucide/svelte/icons/rotate-3d';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { cycleMs, details } from '#lib/demo/details.ts';
-	import type { createViewer } from '#lib/demo/render.ts';
+	import FigureCanvas from './figure-canvas.svelte';
 	import type { ExerciseName } from '#lib/exercises.ts';
 
 	let { name }: { name: ExerciseName } = $props();
-	let viewer = $state.raw<ReturnType<typeof createViewer>>();
+	let ready = $state(false);
 	let failed = $state(false);
 	let playing = $state(false);
 	let slow = $state(false);
@@ -31,38 +31,6 @@
 		if (/Fly|Raise|Curl|Pull-up|Press|Shrug|Carry|Squat/.test(name)) return -0.66;
 		return -0.99;
 	});
-	let start = 0;
-
-	function mount(node: HTMLCanvasElement) {
-		let closed = false;
-		const lost = () => {
-			playing = false;
-			failed = true;
-		};
-		node.addEventListener('webglcontextlost', lost);
-		const resize = new ResizeObserver(() => viewer?.draw(progress, angle));
-		import('#lib/demo/render.ts')
-			.then(({ createViewer }) => {
-				if (closed) return;
-				viewer = createViewer(node, name);
-				resize.observe(node);
-				playing = !prefersReducedMotion.current;
-			})
-			.catch(() => {
-				if (!closed) failed = true;
-			});
-		return () => {
-			closed = true;
-			node.removeEventListener('webglcontextlost', lost);
-			resize.disconnect();
-			viewer?.dispose();
-			viewer = undefined;
-		};
-	}
-
-	$effect(() => {
-		viewer?.draw(progress, angle);
-	});
 
 	function animate() {
 		let last = performance.now();
@@ -80,25 +48,26 @@
 {#if failed}
 	<p role="status" class="rounded-xl bg-muted p-4 text-muted-foreground">Couldn’t load the 3D demo. Check your connection and WebGL 2 support.</p>
 {:else}
-	<div class="relative">
-		<canvas
-			{@attach mount}
-			class="block h-[clamp(12rem,38svh,23rem)] w-full cursor-grab touch-pan-y rounded-xl bg-(--demo-stage) active:cursor-grabbing"
-			aria-label="{name} demonstration. Drag horizontally to rotate."
-			onpointerdown={(event) => {
-				event.currentTarget.setPointerCapture(event.pointerId);
-				start = angle - event.clientX / 80;
+	<div class="relative h-[clamp(12rem,38svh,23rem)] overflow-hidden rounded-xl bg-(--demo-stage)">
+		<FigureCanvas
+			{name}
+			time={progress}
+			bind:angle
+			onready={() => {
+				ready = true;
+				playing = !prefersReducedMotion.current;
 			}}
-			onpointermove={(event) => {
-				if (event.currentTarget.hasPointerCapture(event.pointerId)) angle = start + event.clientX / 80;
+			onfail={() => {
+				playing = false;
+				failed = true;
 			}}
-		></canvas>
-		{#if !viewer}
+		/>
+		{#if !ready}
 			<span role="status" class="absolute inset-0 grid place-items-center text-sm">Loading demo…</span>
 		{/if}
 	</div>
 	<div class="flex items-center gap-2">
-		<Button size="icon" disabled={!viewer} aria-label={playing ? 'Pause' : 'Play'} onclick={() => (playing = !playing)}>
+		<Button size="icon" disabled={!ready} aria-label={playing ? 'Pause' : 'Play'} onclick={() => (playing = !playing)}>
 			{#if playing}<PauseIcon />{:else}<PlayIcon />{/if}
 		</Button>
 		<input

@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { RadioGroup } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { deleteAccount, requireMe, updateProfile } from '#lib/account.remote.ts';
-	import type { Accent } from '#lib/accents.ts';
 	import { signOut } from '#lib/auth-client.ts';
-	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
+	import CharacterEditor from '#lib/components/character-editor.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -18,14 +16,6 @@
 			(username.value() ?? me.username).trim().toLowerCase() === me.username
 	);
 	const saved = $derived(!!updateProfile.result?.saved && unchanged);
-
-	let accent = $derived(me.accent);
-
-	async function pick(next: string) {
-		const previous = accent;
-		accent = next as Accent;
-		if (!(await applyAccent(accent))) accent = previous;
-	}
 
 	let deleting = $state(false);
 
@@ -51,6 +41,8 @@
 		<h1 class="text-[40px] leading-[1.05] font-semibold tracking-[-0.05em]">Account</h1>
 		<Button variant="secondary" size="sm" onclick={signOut}>Sign out</Button>
 	</div>
+
+	<CharacterEditor {me} />
 
 	<form {...updateProfile} class="grid gap-3 rounded-card bg-card p-5 shadow-card md:p-8">
 		<label for="name" class="w-fit text-sm font-label tracking-[-0.01em]">Name</label>
@@ -110,17 +102,6 @@
 			</Button>
 		</div>
 	</form>
-
-	<section aria-labelledby="accent" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 rounded-card bg-card p-5 shadow-card md:p-8">
-		<h2 id="accent" class="text-sm font-label tracking-[-0.01em]">Accent</h2>
-		<RadioGroup.Root value={accent} onValueChange={pick} orientation="horizontal" aria-labelledby="accent" class="py-1">
-			<AccentSwatches value={accent}>
-				{#snippet item(id, props)}
-					<RadioGroup.Item value={id} {...props} />
-				{/snippet}
-			</AccentSwatches>
-		</RadioGroup.Root>
-	</section>
 
 	<section aria-labelledby="delete" class="flex items-center justify-between gap-6 rounded-card bg-card p-5 shadow-card md:p-8">
 		<h2 id="delete" class="text-sm font-label tracking-[-0.01em]">Delete account</h2>

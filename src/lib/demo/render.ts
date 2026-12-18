@@ -2,6 +2,8 @@ import * as T from 'three';
 import type { ExerciseName } from '../exercises.ts';
 import { Model, v } from './model.ts';
 import { move } from './move.ts';
+import { pose, type Pose } from './pose.ts';
+import type { Character } from '../character.ts';
 
 function floorShadow() {
 	const canvas = document.createElement('canvas');
@@ -20,12 +22,13 @@ function floorShadow() {
 }
 
 /** Loaded from the mounted player only. The camera fits the whole rep, so it never tracks the weight. */
-export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
+export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName | Pose, character: Character) {
 	const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 	const scene = new T.Scene();
 	const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
-	const model = new Model();
+	const makeModel = (look: Character) => new Model(look, getComputedStyle(canvas).getPropertyValue('--brand-l').trim());
+	let model = makeModel(character);
 	const shadow = floorShadow();
 	scene.add(model.group, shadow, new T.HemisphereLight(0xf1f5ff, 0xd4d1cd, 1.48));
 	for (const [a, b, c, power, color] of [[-2, 4, 3, 2.12, 0xfff8f1], [2, 2, -2, 2.8, 0xe3ebff], [-3, 1, -2, 0.6, 0xffffff]]) {
@@ -34,14 +37,15 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
 		scene.add(light);
 	}
 
-	function pose(time: number) {
+	function position(time: number) {
 		model.reset();
-		move(model, name, time);
+		if (name === 'preview' || name === 'rest' || name === 'celebrate') pose(model, name, time);
+		else move(model, name, time);
 	}
 
 	const bounds = new T.Box3();
 	for (let i = 0; i < 8; i++) {
-		pose(i / 8);
+		position(i / 8);
 		bounds.expandByObject(model.group, true);
 	}
 	const center = bounds.getCenter(v());
@@ -56,6 +60,14 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
 	let width = 0;
 	let height = 0;
 	return {
+		dress(next: Character) {
+			if (next === character) return;
+			character = next;
+			scene.remove(model.group);
+			model.dispose();
+			model = makeModel(next);
+			scene.add(model.group);
+		},
 		draw(time: number, angle: number) {
 			if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
 				width = canvas.clientWidth;
@@ -72,7 +84,7 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
 			camera.updateProjectionMatrix();
 			camera.position.set(6 * Math.sin(angle), elevation, 6 * Math.cos(angle)).add(center);
 			camera.lookAt(center);
-			pose(time);
+			position(time);
 			renderer.render(scene, camera);
 		},
 		dispose() {

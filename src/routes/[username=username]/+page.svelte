@@ -30,12 +30,11 @@
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />
 	<meta property="profile:username" content={profile.username} />
-	{#if profile.image}<meta property="og:image" content={profile.image} />{/if}
 </svelte:head>
 
 <main class="mx-auto max-w-316 px-3 pt-8 pb-24 md:px-8 md:pt-12">
 	<header class="grid justify-items-center px-3 text-center">
-		<Avatar person={profile} class="size-20 md:size-24 [&_[data-slot=avatar-fallback]]:text-2xl md:[&_[data-slot=avatar-fallback]]:text-[28px]" />
+		<Avatar person={profile} class="size-20 md:size-24" />
 		<h1 class="mt-5 text-[40px] leading-[1.05] font-semibold tracking-[-0.05em] md:text-5xl">{profile.name}</h1>
 		<p class="mt-2 text-muted-foreground">@{profile.username}</p>
 		{#if profile.mine && profile.splits.length}

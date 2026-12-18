@@ -41,6 +41,10 @@ You do not need Google credentials to work on the app. In development, opening `
 
 `npm run dev` runs the app in Node. To run the built app the way it is deployed, in Cloudflare's local Workers runtime, use `npm run build` and then `npm run preview`.
 
+## Your character
+
+Open **Account** to choose headwear, eyes, glasses, wristbands and shoes. Drag the preview to turn it. **Save character** updates your public portrait and the figure in your exercise demos, on rest days and at the end of a workout. Your character wears the app accent, which you can also change from the account menu.
+
 ## Exercise demos
 
 Open `/browse/exercises` to try all the movements without signing in. Search for strength, bodyweight and cardio exercises, then rotate the view, drag through the movement or watch at half speed. The player loads Three.js in the browser when mounted. With reduced motion enabled, press Play to start. A short text description is available even without WebGL 2.
