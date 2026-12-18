@@ -6,6 +6,7 @@
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Roll from '#lib/components/roll.svelte';
+	import { plural } from '#lib/split.ts';
 
 	let {
 		value = $bindable(),
@@ -45,7 +46,7 @@
 {#snippet side(by: number)}
 	<button
 		type="button"
-		aria-label="{by > 0 ? 'More' : 'Fewer'} {unit}"
+		aria-label="{by > 0 ? 'More' : 'Fewer'} {unit}s"
 		class="grid size-11 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full bg-raised shadow-raised transition-[scale,opacity] duration-150 ease-out select-none [-webkit-touch-callout:none] active:scale-92 data-end:opacity-40"
 		data-end={(by > 0 ? value >= max : value <= min) || undefined}
 		onpointerdown={(event) => event.button === 0 && hold(by)}
@@ -59,11 +60,11 @@
 	</button>
 {/snippet}
 
-<div role="group" aria-label={unit} class="flex h-14 items-center rounded-[18px] bg-muted px-1.5 shadow-well">
+<div role="group" aria-label="{unit}s" class="flex h-14 items-center rounded-[18px] bg-muted px-1.5 shadow-well">
 	{@render side(-1)}
 	<span class="flex flex-1 items-baseline justify-center gap-[5px] font-label tracking-[-0.01em]" aria-live="polite">
 		<Roll {value} instant={fast} />
-		<span class="text-muted-foreground">{unit}</span>
+		<span class="text-muted-foreground">{plural(value, unit)}</span>
 	</span>
 	{@render side(1)}
 </div>

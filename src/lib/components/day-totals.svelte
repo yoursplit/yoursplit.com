@@ -1,5 +1,5 @@
 <!--
-	A day's lifts and sets as two large rolling numbers, placed in the week card's heading grid (beside
+	A day's exercises and sets as two large rolling numbers, placed in the week card's heading grid (beside
 	the day's name on a phone, under it from lg). A rest day keeps their place but shows nothing.
 -->
 <script lang="ts">
@@ -10,7 +10,7 @@
 
 	const rest = $derived(day.exercises.length === 0);
 	const totals = $derived([
-		{ word: 'lift', value: day.exercises.length },
+		{ word: 'exercise', value: day.exercises.length },
 		{ word: 'set', value: totalSets(day) }
 	]);
 </script>

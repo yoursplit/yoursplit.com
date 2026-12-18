@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import { target } from '#lib/split.ts';
 	import type { Workout } from '#lib/workout.svelte.ts';
 
 	let { workout, lined = false, onpick }: { workout: Workout; lined?: boolean; onpick?: () => void } = $props();
@@ -14,7 +15,7 @@
 	const over = $derived(workout.allDone || workout.finished);
 </script>
 
-<ul class={['grid grid-cols-[minmax(0,1fr)]', lined && 'hairlines-4']} aria-label="Lifts">
+<ul class={['grid grid-cols-[minmax(0,1fr)]', lined && 'hairlines-4']} aria-label="Exercises">
 	{#each workout.exercises as exercise, i (exercise.id)}
 		{const done = $derived(workout.doneOf(exercise))}
 		{const current = $derived(i === workout.current && !over)}
@@ -38,6 +39,7 @@
 					]}
 				>
 					{exercise.name}
+					<span class="ml-1 text-xs text-muted-foreground">{target(exercise)}</span>
 				</span>
 				{#if lined}
 					{#if current}

@@ -138,10 +138,12 @@ export class Model {
 			segment(pelvis, lower, 0.13);
 			segment(along(hip, lower, 0.18), up, 0.26);
 		}
-		const face = right.clone().cross(headUp);
+		// When the trunk twists and the chin tucks, rebuild perpendicular head axes.
+		const face = right.clone().cross(headUp).normalize();
+		const headRight = headUp.clone().cross(face);
 		const head = along(along(along(shoulder, supportedHead ? headUp : up, 0.141), headUp, 0.147), face, 0.014);
 		this.capsule(shoulder, head, 0.057);
-		const rotation = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, headUp, face));
+		const rotation = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(headRight, headUp, face));
 		const faceMesh = this.part(this.sphere, this.ink, head, v(0.142, 0.148, 0.141));
 		faceMesh.name = 'head';
 		faceMesh.quaternion.copy(rotation);

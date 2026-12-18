@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Box3 } from 'three';
 import { exerciseName, exercises, suggestions } from '../src/lib/exercises.ts';
-import { details } from '../src/lib/demo/details.ts';
+import { cycleMs, details } from '../src/lib/demo/details.ts';
 import { Model, type Point } from '../src/lib/demo/model.ts';
 import { move } from '../src/lib/demo/move.ts';
 
@@ -12,10 +12,114 @@ test('search suggests partial matches but only a complete name opens a demo', ()
 	assert.equal(exerciseName('Pause squat'), undefined);
 	assert.equal(exerciseName(' Push UP '), 'Push-up');
 	assert.equal(exerciseName("Farmer's carry"), 'Farmer’s Carry');
+	assert.equal(suggestions('bike')[0], 'Cycling');
+	assert.equal(suggestions('rower')[0], 'Rowing Machine');
+	assert.equal(exerciseName('bike'), undefined);
+	assert.equal(exerciseName('Running intervals'), undefined);
 	assert.equal(new Set(exercises).size, exercises.length);
 	for (const name of exercises) {
 		assert.equal(exerciseName(name), name);
 		assert.ok(details[name]);
+	}
+});
+
+test('walking stays grounded while running has a flight phase and opposite arm swing', () => {
+	for (const name of ['Walking', 'Running', 'Jogging', 'Sprinting'] as const) {
+		const model = new Model();
+		const feet: Point[] = [], hands: Point[] = [];
+		let clearance = 0, airborne = false;
+		model.leg = (_hip, _knee, ankle, toe) => {
+			feet.push(ankle);
+			const sole = ankle.y - 0.066 + Math.min(0.155 * toe.y, -0.023 * toe.y);
+			assert.ok(sole >= 0, name);
+			clearance = Math.min(clearance, sole);
+		};
+		model.arm = (_shoulder, _elbow, hand) => hands.push(hand);
+		for (let i = 0; i < 80; i++) {
+			clearance = Infinity;
+			feet.length = hands.length = 0;
+			model.reset();
+			move(model, name, i / 80);
+			if (clearance > 0.01) airborne = true;
+			if (i % 40 === 0) assert.ok((feet[0].z - feet[1].z) * (hands[0].z - hands[1].z) < 0, name);
+		}
+		assert.equal(airborne, name !== 'Walking', name);
+		model.dispose();
+	}
+	assert.ok(cycleMs.Running! < cycleMs.Walking!);
+});
+
+test('the rope clears the head at the top and both shoes at the bottom', () => {
+	const model = new Model();
+	let rope = 0, sole = 0;
+	model.cable = (_a, b) => { rope = b.y; };
+	model.leg = (_hip, _knee, foot, toe) => { sole = foot.y + 0.155 * toe.y - 0.066; };
+	move(model, 'Jump Rope', 0);
+	assert.ok(rope > model.group.getObjectByName('head')!.position.y + 0.148);
+	model.reset();
+	move(model, 'Jump Rope', 0.5);
+	assert.ok(rope > 0 && rope < sole);
+	model.dispose();
+});
+
+test('the bike keeps both hands on the bars and the pedals opposite each other', () => {
+	const model = new Model();
+	const pedals: Point[] = [];
+	model.arm = (_shoulder, _elbow, hand) => {
+		assert.equal(hand.z, 0.627);
+		assert.equal(hand.y, 1.129);
+	};
+	model.leg = (_hip, _knee, ankle, toe) => pedals.push(ankle.clone().addScaledVector(toe, 0.089));
+	for (let i = 0; i < 32; i++) {
+		model.reset();
+		pedals.length = 0;
+		move(model, 'Cycling', i / 32);
+		const [left, right] = pedals;
+		assert.ok(Math.abs(Math.hypot(left.y - right.y, left.z - right.z) - 0.34) < 0.001);
+	}
+	model.dispose();
+});
+
+test('both pullover plates clear the head through the entire arc', () => {
+	const model = new Model();
+	model.plate = (center, axis, radius, depth) => {
+		const delta = model.group.getObjectByName('head')!.position.clone().sub(center);
+		const along = Math.abs(delta.dot(axis));
+		const radial = delta.cross(axis).length();
+		const distance = Math.hypot(Math.max(0, along - depth / 2), Math.max(0, radial - radius));
+		assert.ok(distance > 0.148);
+	};
+	for (let i = 0; i <= 64; i++) {
+		model.reset();
+		move(model, 'Dumbbell Pullover', i / 128);
+	}
+	model.dispose();
+});
+
+test('floor transitions keep limb lengths and supports throughout the loop', () => {
+	for (const name of ['Burpee', 'Bird Dog', 'Pike Push-up', 'Skater Jump', 'Glute Kickback', 'Russian Twist'] as const) {
+		const model = new Model();
+		const hands: Point[] = [], feet: Point[] = [];
+		model.arm = (shoulder, elbow, hand) => {
+			assert.ok(Math.abs(shoulder.distanceTo(elbow) - 0.301) < 0.004, name);
+			assert.ok(Math.abs(elbow.distanceTo(hand) - 0.323) < 0.004, name);
+			assert.ok(hand.y >= 0.061, name);
+			hands.push(hand);
+		};
+		model.leg = (hip, knee, ankle, toe) => {
+			assert.ok(Math.abs(hip.distanceTo(knee) - 0.45) < 0.004, name);
+			assert.ok(Math.abs(knee.distanceTo(ankle) - 0.43) < 0.004, name);
+			assert.ok(knee.y >= 0.079 && ankle.y + 0.155 * toe.y >= 0.065, name);
+			feet.push(ankle);
+		};
+		for (let i = 0; i < 128; i++) {
+			hands.length = feet.length = 0;
+			model.reset();
+			move(model, name, i / 128);
+			if (name === 'Russian Twist') assert.ok(Math.abs(hands[0].distanceTo(hands[1]) - 0.118) < 0.001);
+			if (name === 'Skater Jump') assert.ok(feet[0].distanceTo(feet[1]) >= 0.132);
+		}
+		model.dispose();
 	}
 });
 

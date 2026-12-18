@@ -32,7 +32,10 @@
 
 	function tick() {
 		now = Date.now();
-		const timer = setInterval(() => (now = Date.now()), 1000);
+		const timer = setInterval(() => {
+			now = Date.now();
+			workout?.advance(now);
+		}, 1000);
 		return () => clearInterval(timer);
 	}
 
@@ -101,7 +104,7 @@
 								<DialNumber value={clock(Math.max(0, now - progress.started) / 1000)} instant />
 							</span>
 						{:else}
-							<DialNumber value={day.exercises.length} unit={plural(day.exercises.length, 'lift')} />
+							<DialNumber value={day.exercises.length} unit={plural(day.exercises.length, 'exercise')} />
 						{/if}
 					</span>
 					{#if progress?.finished}
