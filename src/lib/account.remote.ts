@@ -44,15 +44,25 @@ function updateMe(me: User) {
 }
 
 /** Changing a username changes every link to that person's splits. */
-export const updateUsername = form(
-	v.object({ username: v.pipe(v.string(), v.trim(), v.toLowerCase()) }),
-	async ({ username }, issue) => {
+export const updateProfile = form(
+	v.object({
+		name: v.pipe(
+			v.string(),
+			v.trim(),
+			// A letter or digit, so a name is never blank or only invisible characters.
+			v.regex(/[\p{L}\p{N}]/u, 'Enter a name'),
+			v.maxLength(60, 'Use up to 60 characters')
+		),
+		username: v.pipe(v.string(), v.trim(), v.toLowerCase())
+	}),
+	async ({ name, username }, issue) => {
 		const me = requireUser();
-		if (username === me.username) return;
-		if (!isUsername(username)) invalid(issue.username('Use 3 to 30 letters, digits or hyphens'));
-		if (await isTaken(username)) invalid(issue.username('That one is taken'));
-		await db.update(user).set({ username }).where(eq(user.id, me.id));
-		updateMe({ ...me, username });
+		if (username !== me.username) {
+			if (!isUsername(username)) invalid(issue.username('Use 3 to 30 letters, digits or hyphens'));
+			if (await isTaken(username)) invalid(issue.username('That one is taken'));
+		}
+		await db.update(user).set({ name, username }).where(eq(user.id, me.id));
+		updateMe({ ...me, name, username });
 		return { saved: true };
 	}
 );

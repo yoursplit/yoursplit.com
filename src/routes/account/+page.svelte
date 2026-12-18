@@ -2,18 +2,22 @@
 	import { RadioGroup } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import { deleteAccount, requireMe, updateUsername } from '#lib/account.remote.ts';
+	import { deleteAccount, requireMe, updateProfile } from '#lib/account.remote.ts';
 	import type { Accent } from '#lib/accents.ts';
 	import { signOut } from '#lib/auth-client.ts';
 	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 
 	const me = $derived(await requireMe());
 
-	const username = updateUsername.fields.username;
-	const typed = $derived(username.value() ?? me.username);
-	const saved = $derived(!!updateUsername.result?.saved && typed.trim().toLowerCase() === me.username);
+	const { name, username } = updateProfile.fields;
+	const unchanged = $derived(
+		(name.value() ?? me.name).trim() === me.name &&
+			(username.value() ?? me.username).trim().toLowerCase() === me.username
+	);
+	const saved = $derived(!!updateProfile.result?.saved && unchanged);
 
 	let accent = $derived(me.accent);
 
@@ -48,7 +52,23 @@
 		<Button variant="secondary" size="sm" onclick={signOut}>Sign out</Button>
 	</div>
 
-	<form {...updateUsername} class="grid gap-3 rounded-card bg-card p-5 shadow-card md:p-8">
+	<form {...updateProfile} class="grid gap-3 rounded-card bg-card p-5 shadow-card md:p-8">
+		<label for="name" class="w-fit text-sm font-label tracking-[-0.01em]">Name</label>
+		<Input
+			{...name.as('text', me.name)}
+			id="name"
+			aria-describedby="name-note"
+			autocomplete="name"
+			maxlength={60}
+			class="h-12 rounded-lg px-4"
+		/>
+		<p id="name-note" class="mb-3 text-xs text-muted-foreground" aria-live="polite">
+			{#each name.issues() ?? [] as issue (issue.message)}
+				<span class="text-destructive">{issue.message}</span>
+			{:else}
+				Shown on your profile and splits.
+			{/each}
+		</p>
 		<label for="username" class="w-fit text-sm font-label tracking-[-0.01em]">Username</label>
 		<!-- the field reads as the address it makes -->
 		<div
@@ -84,7 +104,7 @@
 				type="submit"
 				variant="secondary"
 				class="ml-auto"
-				disabled={!!updateUsername.pending || typed.trim().toLowerCase() === me.username}
+				disabled={!!updateProfile.pending || unchanged}
 			>
 				Save
 			</Button>
