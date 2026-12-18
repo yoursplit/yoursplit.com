@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as v from 'valibot';
+import { measuredTargets } from '../src/lib/exercises.ts';
 import { SplitSchema, emptyWeek, perSet, target, totalSets, type Exercise } from '../src/lib/split.ts';
 import { Workout } from '../src/lib/workout.svelte.ts';
 
@@ -12,6 +13,13 @@ function split(...exercises: unknown[]) {
 	const days = emptyWeek();
 	return { name: 'Mixed', days: [{ title: 'Training', exercises }, ...days.slice(1)] };
 }
+
+test('catalog defaults are valid per-set targets for the editor', () => {
+	for (const [name, defaults] of Object.entries(measuredTargets)) {
+		const plan = split({ id: 'a', name, ...defaults });
+		assert.deepEqual(v.parse(SplitSchema, plan), plan);
+	}
+});
 
 test('mixed targets survive saving and keep their set counts and units', () => {
 	const input = split(press, plank, run, { ...run, id: 'd', sets: 4, unit: 'm', amount: 400 });

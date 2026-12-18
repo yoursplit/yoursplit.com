@@ -8,12 +8,14 @@
 		name = $bindable(),
 		invalid,
 		onfocus,
+		onpick,
 		onenter
 	}: {
 		id: string;
 		name: string;
 		invalid: boolean;
 		onfocus: () => void;
+		onpick: (name: string) => void;
 		onenter: (event: KeyboardEvent) => void;
 	} = $props();
 
@@ -23,7 +25,7 @@
 	const custom = $derived(name.trim() && !matches.some((match) => match === name.trim()));
 </script>
 
-<Combobox.Root type="single" bind:open inputValue={name} value={name} allowDeselect={false} onValueChange={(value) => (name = value)}>
+<Combobox.Root type="single" bind:open inputValue={name} value={name} allowDeselect={false} onValueChange={onpick}>
 	<Combobox.Input
 		id="lift-{id}"
 		maxlength={60}

@@ -43,11 +43,11 @@ You do not need Google credentials to work on the app. In development, opening `
 
 ## Exercise demos
 
-Open `/browse/exercises` to try all the movements without signing in. The player loads Three.js in the browser when mounted. With reduced motion enabled, press Play to start. A short text description is available even without WebGL 2.
+Open `/browse/exercises` to try all the movements without signing in. Search for strength, bodyweight and cardio exercises, then rotate the view, drag through the movement or watch at half speed. The player loads Three.js in the browser when mounted. With reduced motion enabled, press Play to start. A short text description is available even without WebGL 2.
 
 ## Exercise targets
 
-In the split editor, select the unit beside an exercise's target to switch between reps, seconds, minutes, meters, kilometers and miles. Use one set for a continuous effort or multiple sets for intervals. Reps can be a range or text such as AMRAP.
+In the split editor, select the unit beside an exercise's target to switch between reps, seconds, minutes, meters, kilometers and miles. New rows suggest targets for cardio and holds, such as 5 km for Running and 3 × 30 sec for Plank. Use one set for a continuous effort or multiple sets for intervals. Reps can be a range or text such as AMRAP.
 
 Tap **Start** on a timed set to count down. You can pause, resume or tap **Done** to finish the set early. At zero the set completes and the usual rest begins if more sets remain. Each timed set starts manually.
 

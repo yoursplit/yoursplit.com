@@ -30,7 +30,8 @@ Most of this tech stack had a recent major version, so your training data is lik
 - A username that should lead to someone else's page, such as one that could be used to impersonate them, goes in `REDIRECTS` in `src/lib/usernames.ts`. That also keeps anyone from taking it; check first that nobody has it.
 - Exercise suggestions live in `src/lib/exercises.ts`. Custom names are allowed. An exercise's `id` identifies its row for workout progress, even when the same exercise appears twice.
 - Each exercise has sets and either free-text `reps` (no unit) or a numeric `amount` per set with a time or distance `unit`. Use `target` for the whole row and `perSet` for a single set.
-- Every catalog exercise has a description in `src/lib/demo/details.ts` and a movement in `src/lib/demo/move.ts`. The same Classic figure and player serve `/browse/exercises`, the editor, splits, Today and workouts. Load Three.js only inside the mounted player. A custom name gets a demo only if it matches a complete catalog name.
+- Every catalog exercise has a description in `src/lib/demo/details.ts` and a movement in `src/lib/demo/move.ts`, which delegates cardio loops to `src/lib/demo/cardio.ts`. Set `cycleMs` in `details.ts` for loops that need a different pace. The same Classic figure and player serve `/browse/exercises`, the editor, splits, Today and workouts. Load Three.js only inside the mounted player. A custom name gets a demo only if it matches a complete catalog name.
+- Search keywords only suggest exercises. The first pick on an untouched new row can use `measuredTargets` in `src/lib/exercises.ts`. Keep edited and saved targets intact when renaming exercises.
 - Following a split makes it your Today; a user follows one split at a time. The button for it reads "Use this split". Workout progress stays in the browser (`src/lib/workout.svelte.ts`); nothing about a workout is stored on the server.
 
 ## Database

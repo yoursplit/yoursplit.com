@@ -46,7 +46,11 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
 	}
 	const center = bounds.getCenter(v());
 	const size = bounds.getSize(v());
-	const elevation = /Bench Press|Incline|Skull Crusher|Fly|Dead Bug/.test(name) ? 2.6 : 1.19;
+	const elevation = /Bench Press|Incline .*Press|Incline Curl|Skull Crusher|Fly|Dead Bug|Crunch|Flutter|Hollow|Superman|Twist|Pullover/.test(name) ? 2.6 : 1.19;
+	// At a low angle the far end of a bench or treadmill also projects above the center.
+	// Fit the projected diagonal at any rotation without zooming as the user drags.
+	const diameter = Math.hypot(size.x, size.z);
+	const projectedHeight = (6 * size.y + elevation * diameter) / Math.hypot(6, elevation);
 	shadow.position.set(center.x, 0, center.z);
 	shadow.scale.set(Math.max(1.24, size.x * 1.45), Math.max(1.07, size.z * 1.4), 1);
 	let width = 0;
@@ -60,7 +64,7 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName) {
 			}
 			if (!height || !width) return;
 			const aspect = width / height;
-			const distance = Math.max(size.y + elevation * 0.13, Math.hypot(size.x, size.z) / aspect) * 0.56;
+			const distance = Math.max(projectedHeight, diameter / aspect) * 0.54;
 			camera.top = distance;
 			camera.bottom = -distance;
 			camera.right = distance * aspect;

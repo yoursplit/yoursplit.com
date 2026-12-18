@@ -18,6 +18,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { deleteSplit, saveSplit } from '#lib/splits.remote.ts';
+	import { exerciseName, measuredTargets } from '#lib/exercises.ts';
 	import { SplitSchema, WEEKDAYS, emptyWeek, target, type Day } from '#lib/split.ts';
 	import DayTotals from '#lib/components/day-totals.svelte';
 	import LiftPicker from '#lib/components/lift-picker.svelte';
@@ -68,13 +69,24 @@
 
 	const focus = (id: string) => document.getElementById(id)?.focus();
 
+	const unpicked = new Set<string>();
 	function add() {
 		if (lifts.length >= 20) return;
 		const id = crypto.randomUUID();
+		unpicked.add(id);
 		lifts.push({ id, name: '', sets: 3, reps: '10-12' });
 		// render the row now, so the next key typed already lands in it
 		flushSync();
 		focus(`lift-${id}`);
+	}
+
+	function pick(i: number, name: string) {
+		const row = lifts[i];
+		row.name = name;
+		if (!unpicked.delete(row.id) || row.unit || row.sets !== 3 || row.reps !== '10-12') return;
+		const match = exerciseName(name);
+		const target = match && measuredTargets[match];
+		if (target) lifts[i] = { id: row.id, name, ...target };
 	}
 
 	/** Enter goes down the list, and past the last lift starts the next one. */
@@ -347,6 +359,7 @@
 											id={lift.id}
 											bind:name={lift.name}
 											invalid={!!nameProblem}
+											onpick={(name) => pick(i, name)}
 											onfocus={() => (open = lift.id)}
 											onenter={(event) => onenter(event, i)}
 										/>
