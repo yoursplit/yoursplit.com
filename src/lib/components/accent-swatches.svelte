@@ -1,5 +1,5 @@
 <!--
-	The six accent colours as round swatches, with a ring of ink that slides to the chosen one.
+	The accent colours as round swatches, with a ring of ink that slides to the chosen one.
 	The menu applies a swatch at once. The character editor previews it until Save.
 -->
 <script lang="ts" module>
@@ -30,17 +30,17 @@
 	let { value, item }: { value: string; item: Snippet<[Accent, Record<string, string>]> } = $props();
 </script>
 
-<div class="relative flex gap-3 [--step:2.5rem] pointer-coarse:gap-2 pointer-coarse:[--step:2.75rem]">
+<div class="relative flex gap-2 [--step:2.25rem] min-[23rem]:pointer-coarse:[--step:2.75rem]">
 	{#each ACCENTS as id (id)}
 		{@render item(id, {
 			'data-accent': id,
 			'aria-label': id[0].toUpperCase() + id.slice(1),
 			class:
-				'swatch size-7 shrink-0 cursor-pointer rounded-full outline-none transition-[scale] duration-150 ease-out hover:scale-108 active:scale-94 pointer-coarse:size-9'
+				'swatch size-7 shrink-0 cursor-pointer rounded-full outline-none transition-[scale] duration-150 ease-out hover:scale-108 active:scale-94 min-[23rem]:pointer-coarse:size-9'
 		})}
 	{/each}
 	<span
-		class="pointer-events-none absolute -top-1 -left-1 size-9 rounded-full ring-2 ring-foreground transition-transform duration-300 ease-spring pointer-coarse:size-11"
+		class="pointer-events-none absolute -top-1 -left-1 size-9 rounded-full ring-2 ring-foreground transition-transform duration-300 ease-spring min-[23rem]:pointer-coarse:size-11"
 		style:transform="translateX(calc({ACCENTS.indexOf(value as Accent)} * var(--step)))"
 	></span>
 </div>

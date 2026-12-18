@@ -196,6 +196,11 @@
 	--brand-l: #f65311;
 	--brand-d: #ff7333;
 }
+[data-accent='yellow'] {
+	--brand-l: #ffbf24;
+	--brand-d: #ffd354;
+	--brand-foreground: #171717;
+}
 [data-accent='green'] {
 	--brand-l: #12a150;
 	--brand-d: #2fce72;
