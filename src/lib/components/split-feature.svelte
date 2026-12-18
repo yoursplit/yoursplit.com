@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import type { Profile } from '#lib/character.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import Lifts from '#lib/components/lifts.svelte';
 	import Week from '#lib/components/week.svelte';
@@ -13,7 +14,7 @@
 	let {
 		split
 	}: {
-		split: { slug: string; name: string; days: Day[]; followers: number; owner: { username: string; name: string; image: string | null } };
+		split: { slug: string; name: string; days: Day[]; followers: number; owner: Profile };
 	} = $props();
 
 	const top = $derived(heaviest(split.days));

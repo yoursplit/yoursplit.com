@@ -12,10 +12,16 @@
  * the single lit thing on a screen, and a signed-in person can change it (see the presets below).
  */
 :root {
+	/* Classic's portrait matches the same studio lighting in both themes. */
+	--figure-ink: #191a20;
+	--figure-rim: #373940;
+	--figure-light: #50525c;
+	--figure-eye: #ffffff;
 	--background: #fafafa;
 	--foreground: #171717;
 	--card: #ffffff;
 	--demo-stage: #eff0f2;
+	--character-ground: transparent;
 	--card-foreground: #171717;
 	--popover: #ffffff;
 	--popover-foreground: #171717;
@@ -107,6 +113,7 @@
 	--foreground: #ededed;
 	--card: #151515;
 	--demo-stage: #85888e;
+	--character-ground: radial-gradient(ellipse closest-side, var(--demo-stage), color-mix(in oklab, var(--demo-stage) 75%, transparent) 50%, transparent);
 	--card-foreground: #ededed;
 	--popover: #151515;
 	--popover-foreground: #ededed;

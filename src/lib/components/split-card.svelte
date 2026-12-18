@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import type { Profile } from '#lib/character.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { plural, trainingDays, type Day } from '#lib/split.ts';
@@ -14,7 +15,7 @@
 		byline = true
 	}: {
 		split: { slug: string; name: string; days: Day[]; followers: number };
-		owner: { username: string; name: string; image: string | null };
+		owner: Profile;
 		/** Show who made it (a person's own page leaves it out). */
 		byline?: boolean;
 	} = $props();

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { classic, type Character } from '../character.ts';
 
 export const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export type Point = T.Vector3;
@@ -25,6 +26,22 @@ function headband() {
 	return new T.LatheGeometry(profile.map(([h, r]) => new T.Vector2(0.142 * Math.sqrt(1 - (h / 0.148) ** 2) + r, h)), 48);
 }
 
+function eyeShape(eyes: Character['eyes']) {
+	if (eyes === 'happy') {
+		const arc = new T.QuadraticBezierCurve3(v(-0.022, -0.006), v(0, 0.03), v(0.022, -0.006));
+		return new T.TubeGeometry(arc, 16, 0.008, 10);
+	}
+	if (eyes === 'focused') {
+		const shape = new T.Shape();
+		shape.moveTo(-0.022, 0.004);
+		shape.lineTo(0.022, 0.024);
+		shape.bezierCurveTo(0.024, -0.033, -0.02, -0.033, -0.022, 0.004);
+		return new T.ShapeGeometry(shape);
+	}
+	const flat = eyes === 'sleepy';
+	return new T.SphereGeometry(1, 24, 16).scale(flat ? 0.024 : 0.016, flat ? 0.008 : 0.03, 0.008);
+}
+
 /** One scene per open viewer. Each exercise draws the same parts in the same order throughout its loop. */
 export class Model {
 	readonly group = new T.Group();
@@ -32,12 +49,24 @@ export class Model {
 	private cylinder = new T.CylinderGeometry(1, 1, 1, 28);
 	private block = new T.BoxGeometry();
 	private band = headband();
+	private rim = new T.TorusGeometry(0.043, 0.0055, 8, 36);
+	private arch = new T.TorusGeometry(0.151, 0.012, 10, 40, Math.PI);
+	private eye;
 	private ink = finish(0x242529);
-	private blue = finish(0x1955fa);
-	private white = new T.MeshBasicMaterial({ color: 0xffffff });
+	private accent;
+	private white = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
+	private shoe;
+	private character: Character;
 	private metal = finish(0x9399a3);
 	private rubber = finish(0x4c5260);
 	private cursor = 0;
+
+	constructor(character = classic, color = '#2b63f6') {
+		this.character = character;
+		this.eye = eyeShape(character.eyes);
+		this.accent = finish(new T.Color(color).getHex());
+		this.shoe = character.shoes === 'white' ? finish(0xe4e7ef) : character.shoes === 'ink' ? this.ink : this.accent;
+	}
 
 	reset() {
 		this.cursor = 0;
@@ -147,27 +176,54 @@ export class Model {
 		const faceMesh = this.part(this.sphere, this.ink, head, v(0.142, 0.148, 0.141));
 		faceMesh.name = 'head';
 		faceMesh.quaternion.copy(rotation);
-		this.part(this.band, this.blue, head, v(1, 1, 1)).quaternion.copy(rotation);
+		// Keep every piece in the head's local axes, including during a chin tuck.
+		const at = (a: number, b: number, c: number) => v(a, b, c).applyQuaternion(rotation).add(head);
+		const gear = (shape: T.BufferGeometry, center: Point, size = v(1, 1, 1)) =>
+			this.part(shape, this.accent, center, size).quaternion.copy(rotation);
+		const { headwear, glasses, eyes } = this.character;
+		if (headwear === 'headband') gear(this.band, head);
+		if (headwear === 'beanie' || headwear === 'cap') {
+			gear(this.sphere, at(0, 0.056, 0), v(0.151, 0.116, 0.151));
+			gear(this.band, head, v(1.055, 1, 1.055));
+			if (headwear === 'beanie') gear(this.sphere, at(0, 0.175, 0), v().setScalar(0.031));
+			else {
+				gear(this.sphere, at(0, 0.045, -0.145), v(0.123, 0.012, 0.093));
+				this.part(this.sphere, this.ink, at(0, 0.06, 0.149), v(0.043, 0.028, 0.008)).quaternion.copy(rotation);
+				this.rod(at(-0.044, 0.039, 0.154), at(0.044, 0.039, 0.154), 0.009, this.accent);
+			}
+		}
+		if (headwear === 'headphones') gear(this.arch, at(0, 0.007, 0));
+		if (glasses) this.rod(at(-0.014, -0.019, 0.157), at(0.014, -0.019, 0.157), 0.0055, this.accent);
 		const blink = Math.min(1, Math.abs(time - 0.963) / 0.021);
 		for (const side of sides) {
-			const eye = v(side * 0.05, -0.019, 0.133).applyQuaternion(rotation).add(head);
-			this.part(this.sphere, this.white, eye, v(0.016, 0.004 + 0.028 * blink, 0.008))
-				.quaternion.copy(rotation).multiply(new T.Quaternion().setFromAxisAngle(y, side * 0.36));
+			if (headwear === 'headphones') {
+				this.rod(at(side * 0.13, -0.01, 0), at(side * 0.162, -0.01, 0), 0.061, this.rubber);
+				gear(this.sphere, at(side * 0.164, -0.01, 0), v(0.022, 0.058, 0.058));
+			}
+			const turn = new T.Quaternion().setFromAxisAngle(y, side * 0.36);
+			if (glasses) {
+				gear(this.rim, at(side * 0.054, -0.019, 0.144)).multiply(turn);
+				this.rod(at(side * 0.094, -0.019, 0.128), at(side * 0.143, -0.006, 0), 0.005, this.accent);
+			}
+			this.part(this.eye, this.white, at(side * 0.05, -0.019, 0.134), v(side, eyes === 'classic' ? 0.13 + 0.87 * blink : 1, 1))
+				.quaternion.copy(rotation).multiply(turn);
 		}
 	}
 
 	arm(shoulder: Point, elbow: Point, hand: Point) {
 		this.capsule(shoulder, elbow, 0.065);
 		this.capsule(elbow, hand, 0.061);
+		if (this.character.wristbands) this.rod(mix(elbow, hand, 0.61), mix(elbow, hand, 0.82), 0.068, this.accent);
 	}
 
 	leg(hip: Point, knee: Point, ankle: Point, toe: Point) {
 		this.capsule(hip, knee, 0.08);
 		this.capsule(knee, ankle, 0.069);
-		this.capsule(along(ankle, toe, -0.023), along(ankle, toe, 0.155), 0.066, this.blue);
+		this.capsule(along(ankle, toe, -0.023), along(ankle, toe, 0.155), 0.066, this.shoe);
 	}
 
 	dispose() {
-		for (const item of [this.sphere, this.cylinder, this.block, this.band, this.ink, this.white, this.blue, this.metal, this.rubber]) item.dispose();
+		for (const item of new Set([this.sphere, this.cylinder, this.block, this.band, this.rim, this.arch, this.eye,
+			this.ink, this.white, this.accent, this.shoe, this.metal, this.rubber])) item.dispose();
 	}
 }

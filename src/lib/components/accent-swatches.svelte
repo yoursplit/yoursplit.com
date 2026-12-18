@@ -1,7 +1,6 @@
 <!--
 	The six accent colours as round swatches, with a ring of ink that slides to the chosen one.
-	The caller supplies the radio items (a menu's or a plain radio group's) through `item`, and
-	calls `applyAccent` when the choice changes (moving its ring back if that returns false).
+	The menu applies a swatch at once. The character editor previews it until Save.
 -->
 <script lang="ts" module>
 	import { toast } from 'svelte-sonner';
@@ -31,7 +30,7 @@
 	let { value, item }: { value: string; item: Snippet<[Accent, Record<string, string>]> } = $props();
 </script>
 
-<div class="relative flex gap-3 [--step:2.5rem] pointer-coarse:gap-3.5 pointer-coarse:[--step:3.125rem]">
+<div class="relative flex gap-3 [--step:2.5rem] pointer-coarse:gap-2 pointer-coarse:[--step:2.75rem]">
 	{#each ACCENTS as id (id)}
 		{@render item(id, {
 			'data-accent': id,

@@ -3,6 +3,7 @@ import { invalid, redirect } from '@sveltejs/kit';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { eq } from 'drizzle-orm';
 import { ACCENTS } from '#lib/accents.ts';
+import { EYES, HEADWEAR, SHOES, type Profile } from '#lib/character.ts';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
@@ -12,7 +13,9 @@ import { isUsername } from '#lib/usernames.ts';
 
 type User = ReturnType<typeof requireUser>;
 
-const profile = (me: User) => ({ username: me.username, name: me.name, image: me.image ?? null, accent: me.accent });
+function profile({ username, name, accent, headwear, eyes, glasses, wristbands, shoes }: User): Profile {
+	return { username, name, accent, headwear, eyes, glasses, wristbands, shoes };
+}
 
 /** The signed-in user, or null. */
 export const getMe = query(() => {
@@ -72,6 +75,22 @@ export const setAccent = command(v.picklist(ACCENTS), async (accent) => {
 	await db.update(user).set({ accent }).where(eq(user.id, me.id));
 	updateMe({ ...me, accent });
 });
+
+export const saveCharacter = command(
+	v.object({
+		accent: v.picklist(ACCENTS),
+		headwear: v.picklist(HEADWEAR),
+		eyes: v.picklist(EYES),
+		glasses: v.boolean(),
+		wristbands: v.boolean(),
+		shoes: v.picklist(SHOES)
+	}),
+	async (character) => {
+		const me = requireUser({ redirect: false });
+		await db.update(user).set(character).where(eq(user.id, me.id));
+		updateMe({ ...me, ...character });
+	}
+);
 
 /**
  * Deletes the signed-in user. Sessions, sign-in accounts, splits and follows go with the row

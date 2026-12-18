@@ -18,6 +18,19 @@ export const user = pgTable("user", {
   })
     .default("blue")
     .notNull(),
+  headwear: text("headwear", {
+    enum: ["headband", "cap", "beanie", "headphones", "none"],
+  })
+    .default("headband")
+    .notNull(),
+  eyes: text("eyes", { enum: ["classic", "focused", "sleepy", "happy"] })
+    .default("classic")
+    .notNull(),
+  glasses: boolean("glasses").default(false).notNull(),
+  wristbands: boolean("wristbands").default(false).notNull(),
+  shoes: text("shoes", { enum: ["accent", "ink", "white"] })
+    .default("accent")
+    .notNull(),
 });
 
 export const session = pgTable(

@@ -5,19 +5,20 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import type { Profile } from '#lib/character.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import AccentSwatches, { applyAccent } from '#lib/components/accent-swatches.svelte';
 	import type { Accent } from '#lib/accents.ts';
 	import { signOut } from '#lib/auth-client.ts';
 
-	let { me }: { me: { username: string; name: string; image: string | null; accent: string } } = $props();
+	let { me }: { me: Profile } = $props();
 
 	let accent = $derived(me.accent);
 
 	async function pick(next: string) {
 		const previous = accent;
-		accent = next;
-		if (!(await applyAccent(next as Accent))) accent = previous;
+		accent = next as Accent;
+		if (!(await applyAccent(accent))) accent = previous;
 	}
 </script>
 
@@ -25,13 +26,10 @@
 	<DropdownMenu.Trigger
 		class="group/trigger relative rounded-full transition-[scale] duration-150 ease-out after:absolute after:-inset-1.5 motion-safe:active:scale-96"
 	>
-		<Avatar
-			person={me}
-			class="[&>[data-slot=avatar-fallback]]:transition-colors group-hover/trigger:[&>[data-slot=avatar-fallback]]:bg-foreground/10 group-data-[state=open]/trigger:[&>[data-slot=avatar-fallback]]:bg-foreground/10"
-		/>
+		<Avatar person={me} class="transition-transform motion-safe:group-hover/trigger:scale-105" />
 		<span class="sr-only">Account</span>
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="end" sideOffset={10} class="w-64">
+	<DropdownMenu.Content align="end" sideOffset={10} class="w-64 pointer-coarse:w-72">
 		<DropdownMenu.Label class="grid gap-1 pt-2">
 			<span class="truncate text-sm text-foreground">{me.name}</span>
 			<span class="truncate">@{me.username}</span>

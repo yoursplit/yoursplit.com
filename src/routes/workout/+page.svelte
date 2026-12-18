@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { draw, fly } from 'svelte/transition';
+	import { fly } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+	import CharacterPlayer from '#lib/components/character-player.svelte';
 	import { getToday } from '#lib/splits.remote.ts';
 	import { WEEKDAYS, perSet, plural, todayIndex } from '#lib/split.ts';
 	import { Workout, clock } from '#lib/workout.svelte.ts';
@@ -250,7 +251,8 @@
 							<span class="font-label text-muted-foreground">Rest</span>
 						{/if}
 						<div class={[
-							'grid h-[1em] place-items-center *:col-start-1 *:row-start-1',
+							'grid place-items-center *:col-start-1 *:row-start-1',
+							mode !== 'done' && 'h-[1em]',
 							left >= 6000 ? 'text-[min(14vw,60px)] lg:text-7xl' : left >= 600 ? 'text-[min(18vw,76px)] lg:text-8xl' : 'text-[min(23vw,96px)] lg:text-[128px]'
 						]}>
 							{#key mode}
@@ -260,9 +262,9 @@
 									{:else if mode === 'set'}
 										<DialNumber value={workout.doneOf(lift) + 1} unit="of {lift.sets}" />
 									{:else}
-										<svg class="size-[1.1em]" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<path d="M22 50l18 18 34-40" in:draw={{ duration: prefersReducedMotion.current ? 0 : 300, delay: 100 }} />
-										</svg>
+										<span class="block size-[2.2em]">
+											<CharacterPlayer pose="celebrate" />
+										</span>
 									{/if}
 								</span>
 							{/key}

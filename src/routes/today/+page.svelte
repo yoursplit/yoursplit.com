@@ -3,6 +3,7 @@
 	import { draw } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import CharacterPlayer from '#lib/components/character-player.svelte';
 	import { getToday } from '#lib/splits.remote.ts';
 	import { WEEKDAYS, dayName, nextTrainingDay, plural, todayIndex } from '#lib/split.ts';
 	import { Workout, clock } from '#lib/workout.svelte.ts';
@@ -121,8 +122,11 @@
 		<div class="grid animate-in justify-items-center gap-6 duration-240 ease-out fade-in-0 slide-in-from-bottom-1.5 md:gap-8 lg:col-span-2">
 			{@render head('Rest', true)}
 			<PlanDial exercises={[]}>
+				<div class="h-[48%] w-[84%] shrink-0">
+					<CharacterPlayer pose="rest" />
+				</div>
 				{#if next !== undefined}
-					<p class="translate-y-2 font-label tracking-[-0.01em] text-muted-foreground md:translate-y-4">
+					<p class="max-w-full truncate text-sm font-label tracking-[-0.01em] text-muted-foreground md:text-base">
 						Next: {dayName(split.days[next])}, {WEEKDAYS[next]}
 					</p>
 				{/if}

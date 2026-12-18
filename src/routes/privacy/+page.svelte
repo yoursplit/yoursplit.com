@@ -12,13 +12,13 @@
 <Prose title="Privacy" updated="December 2026">
 	<h2>What we keep</h2>
 	<p>
-		You sign in with Google. We keep the name, email address and picture Google gives us, and the splits you
-		make. Nothing else.
+		You sign in with Google. We keep your name and email address and discard your Google profile picture.
+		We save your username, character, accent colour and the splits you make or follow.
 	</p>
 
 	<h2>What is public</h2>
 	<p>
-		Your splits, your username, your name and your picture can be seen by anyone. Your email address is never
+		Your splits, username, name and character are public. Your email address is never
 		shown.
 	</p>
 
