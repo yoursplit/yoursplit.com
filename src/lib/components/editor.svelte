@@ -23,6 +23,7 @@
 	import LiftPicker from '#lib/components/lift-picker.svelte';
 	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
 	import Stepper from '#lib/components/stepper.svelte';
+	import TargetInput from '#lib/components/target-input.svelte';
 	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
@@ -50,7 +51,7 @@
 	/** Training days to copy from. */
 	const sources = $derived([0, 1, 2, 3, 4, 5, 6].filter((i) => i !== day && draft.days[i].exercises.length));
 
-	/** The row showing its sets and reps, and the row under the mouse: the week cuts its bar for them. */
+	/** The row showing its target, and the row under the mouse: the week cuts its bar for them. */
 	let open = $state<string | null>(null);
 	let pointed = $state<number | null>(null);
 	const openAt = $derived(lifts.findIndex((lift) => lift.id === open));
@@ -178,7 +179,7 @@
 		if (lift) open = lift.id;
 		await tick();
 		if (!lift) focus(`day-title-${day}`);
-		else focus(field === 'reps' ? `reps-${lift.id}` : `lift-${lift.id}`);
+		else focus(field === 'reps' || field === 'amount' ? `target-${lift.id}` : `lift-${lift.id}`);
 	}
 
 	let saving = $state(false);
@@ -330,9 +331,9 @@
 						<ul class="grid grid-cols-[minmax(0,1fr)] hairlines-3" onpointerleave={() => (pointed = null)}>
 							{#each lifts as lift, i (lift.id)}
 								{const held = $derived(dragging?.id === lift.id)}
-								{const shown = $derived(held || open === lift.id)}
+								{const shown = $derived(held || open === lift.id || prefersReducedMotion.current)}
 								{const nameProblem = $derived(problems[`days.${day}.exercises.${i}.name`])}
-								{const repsProblem = $derived(problems[`days.${day}.exercises.${i}.reps`])}
+								{const targetProblem = $derived(problems[`days.${day}.exercises.${i}.${lift.unit ? 'amount' : 'reps'}`])}
 								<li
 									class={['group relative rounded-lg bg-card', held && 'z-10 scale-[1.02] shadow-floating']}
 									style:translate={held ? `0 ${dragging?.y}px` : undefined}
@@ -341,7 +342,7 @@
 									onpointerenter={(event) => event.pointerType === 'mouse' && (pointed = i)}
 								>
 									<div class="flex min-h-13 items-center gap-2 rounded-lg pr-1 pl-3 transition-colors duration-150 ease-out hover:bg-muted">
-										<label for="lift-{lift.id}" class="sr-only">Lift {i + 1}</label>
+										<label for="lift-{lift.id}" class="sr-only">Exercise {i + 1}</label>
 										<LiftPicker
 											id={lift.id}
 											bind:name={lift.name}
@@ -352,7 +353,7 @@
 										<button
 											type="button"
 											aria-expanded={open === lift.id}
-											aria-label="Sets and reps, {target(lift)}"
+											aria-label="Target, {target(lift)}"
 											class={[
 												'-mx-2 shrink-0 cursor-pointer rounded-md px-2 py-1.5 font-mono text-xs tabular-nums transition-[translate,color] duration-180 ease-out hover:text-foreground',
 												open === lift.id ? 'text-foreground' : 'text-muted-foreground',
@@ -364,7 +365,7 @@
 										</button>
 										<button
 											type="button"
-											aria-label="Move {lift.name || 'lift'}, use the arrow keys"
+											aria-label="Move {lift.name || 'exercise'}, use the arrow keys"
 											class={[
 												'grid h-11 w-9 shrink-0 cursor-grab touch-none place-items-center rounded-md text-faint-foreground transition-[opacity,visibility,color] duration-150 ease-out active:cursor-grabbing active:text-foreground',
 												!shown && 'invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
@@ -378,33 +379,19 @@
 											<GripVerticalIcon />
 										</button>
 									</div>
-									{#if nameProblem || repsProblem}
-										<p id="problem-{lift.id}" class="-mt-2 px-3 pb-3 text-xs text-destructive">{nameProblem ?? repsProblem}</p>
+									{#if nameProblem || targetProblem}
+										<p id="problem-{lift.id}" class="-mt-2 px-3 pb-3 text-xs text-destructive">{nameProblem ?? targetProblem}</p>
 									{/if}
 									{#if open === lift.id}
 										<div transition:slide={{ duration: ms(200), easing: cubicOut }}>
 											<div class="grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-0.5 pb-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:pl-[30px]">
-												<Stepper bind:value={lift.sets} min={1} max={20} unit="sets" />
-												<label
-													class="flex h-14 cursor-text items-center justify-center gap-[5px] rounded-[18px] bg-muted px-4 font-label tracking-[-0.01em] shadow-well transition-[background-color,box-shadow] duration-150 ease-out focus-within:bg-card focus-within:shadow-[0_0_0_1px_var(--input),0_0_0_4px_var(--accent)] has-aria-invalid:shadow-[0_0_0_1px_var(--destructive)]"
-												>
-													<input
-														id="reps-{lift.id}"
-														bind:value={lift.reps}
-														maxlength="12"
-														placeholder="8-12"
-														autocomplete="off"
-														autocapitalize="off"
-														spellcheck="false"
-														enterkeyhint="next"
-														aria-invalid={!!repsProblem || undefined}
-														aria-describedby={repsProblem && !nameProblem ? `problem-${lift.id}` : undefined}
-														size={Math.max(lift.reps.length, 2)}
-														class="min-w-[2ch] scroll-my-28 bg-transparent text-right text-base outline-none field-sizing-content placeholder:text-faint-foreground md:text-sm"
-														onkeydown={(event) => onenter(event, i)}
-													/>
-													<span class="text-muted-foreground">reps</span>
-												</label>
+												<Stepper bind:value={lift.sets} min={1} max={20} unit="set" />
+												<TargetInput
+													bind:exercise={lifts[i]}
+													invalid={!!targetProblem}
+													describedBy={targetProblem && !nameProblem ? `problem-${lift.id}` : undefined}
+													onenter={(event) => onenter(event, i)}
+												/>
 												<div class="flex items-center justify-between gap-2 max-md:-mx-2">
 													<ExerciseDemo name={lift.name} label />
 													<Button variant="quiet" onclick={() => remove(i)}>Remove</Button>
@@ -418,12 +405,12 @@
 						<div class="flex items-center justify-between gap-2 pt-3">
 							<Button variant="quiet" onclick={clear}>Clear day</Button>
 							{#if lifts.length < 20}
-								<Button variant="ghost" onclick={add}><PlusIcon />Add lift</Button>
+								<Button variant="ghost" onclick={add}><PlusIcon />Add exercise</Button>
 							{/if}
 						</div>
 					{:else}
 						<div class="flex min-h-36 flex-wrap items-center justify-center gap-2 px-3 pt-2 pb-5">
-							<Button variant="secondary" onclick={add}><PlusIcon />Add lift</Button>
+							<Button variant="secondary" onclick={add}><PlusIcon />Add exercise</Button>
 							{#if sources.length}
 								<DropdownMenu.Root>
 									<DropdownMenu.Trigger>

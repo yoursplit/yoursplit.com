@@ -9,6 +9,8 @@ type Progress = {
 	done: Record<string, number>;
 	/** The lift last ticked or picked: it stays on screen while its rest runs. */
 	at: string | null;
+	/** Running sets have a deadline. Paused sets keep the remaining milliseconds. */
+	timer?: { total: number; ends: number } | { total: number; remaining: number };
 	rest: { ends: number; total: number } | null;
 	finished: number | null;
 };
@@ -29,7 +31,13 @@ export class Workout {
 		this.#key = `${PREFIX}${splitId}:${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 		this.exercises = exercises;
 		this.progress = read(this.#key);
-		if (this.progress?.rest && this.progress.rest.ends <= Date.now()) this.progress.rest = null;
+		const p = this.progress;
+		// The split may have changed while the workout was closed.
+		if (p?.timer && (p.at !== exercises[this.current]?.id || p.timer.total !== this.duration || this.allDone)) {
+			delete p.timer;
+			this.#save();
+		}
+		this.advance(now.getTime());
 	}
 
 	/** Ended with the last set, or early. */
@@ -84,24 +92,58 @@ export class Workout {
 		}
 	}
 
+	/** Time per set, in seconds. Reps and distance are marked manually. */
+	get duration() {
+		const exercise = this.exercises[this.current];
+		if (exercise?.unit === 'min') return exercise.amount * 60;
+		return exercise?.unit === 'sec' ? exercise.amount : 0;
+	}
+
+	toggleTimer() {
+		const p = this.progress;
+		const total = this.duration;
+		if (!p || p.rest || p.finished || this.allDone || !total) return;
+		const now = Date.now();
+		p.at = this.exercises[this.current].id;
+		if (p.timer && 'ends' in p.timer) {
+			if (now >= p.timer.ends) return this.advance(now);
+			p.timer = { total, remaining: p.timer.ends - now };
+		} else {
+			p.timer = { total, ends: now + (p.timer?.remaining ?? total * 1000) };
+		}
+		this.#save();
+	}
+
+	/** Catch up after sleep or reload. Rest starts when the set ended, and never starts another set. */
+	advance(now: number) {
+		const p = this.progress;
+		if (!p) return;
+		if (p.timer && 'ends' in p.timer && now >= p.timer.ends) {
+			this.mark(this.current, this.doneOf(this.exercises[this.current]), p.timer.ends);
+		}
+		if (p.rest && now >= p.rest.ends) this.endRest();
+	}
+
 	/** Tapping a lift's set: an empty one fills up to it, a done one empties from it. True when sets were added. */
-	mark(lift: number, set: number) {
+	mark(lift: number, set: number, at = Date.now()) {
 		const p = this.progress;
 		const exercise = this.exercises[lift];
-		if (!p || !exercise) return false;
+		if (!p || !exercise || p.finished || set >= exercise.sets) return false;
+		delete p.timer;
 		const was = this.doneOf(exercise);
 		p.done[exercise.id] = set < was ? set : set + 1;
 		p.at = exercise.id;
 		const added = set >= was;
-		p.rest = added && !this.allDone ? { ends: Date.now() + REST * 1000, total: REST } : null;
+		p.rest = added && !this.allDone ? { ends: at + REST * 1000, total: REST } : null;
 		// the last set ends the workout, so its time stops there
-		if (this.allDone) p.finished ??= Date.now();
+		if (this.allDone) p.finished = at;
 		this.#save();
 		return added;
 	}
 
 	/** Tick the next set of the lift on screen. */
 	tick() {
+		if (this.progress?.rest) return false;
 		return this.mark(this.current, this.doneOf(this.exercises[this.current]));
 	}
 
@@ -123,6 +165,7 @@ export class Workout {
 	pick(lift: number) {
 		const exercise = this.exercises[lift];
 		if (!this.progress || !exercise || this.doneOf(exercise) >= exercise.sets) return;
+		if (this.progress.at !== exercise.id) delete this.progress.timer;
 		this.progress.at = exercise.id;
 		this.progress.rest = null;
 		this.#save();
@@ -131,6 +174,7 @@ export class Workout {
 	finish() {
 		if (!this.progress || this.progress.finished) return;
 		this.progress.finished = Date.now();
+		delete this.progress.timer;
 		this.progress.rest = null;
 		this.#save();
 	}

@@ -7,7 +7,7 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
 	import { getToday } from '#lib/splits.remote.ts';
-	import { WEEKDAYS, plural, todayIndex } from '#lib/split.ts';
+	import { WEEKDAYS, perSet, plural, todayIndex } from '#lib/split.ts';
 	import { Workout, clock } from '#lib/workout.svelte.ts';
 	import Dial from '#lib/components/dial.svelte';
 	import DialNumber from '#lib/components/dial-number.svelte';
@@ -60,11 +60,14 @@
 
 	function tick() {
 		now = Date.now();
-		const rest = workout?.progress?.rest;
-		if (!workout || !rest || now < rest.ends) return;
-		workout.endRest();
-		// the rest ran out while you watched (not while the phone slept): one short cue
-		if (now - rest.ends < 2000) {
+		if (!workout || !timer || !('ends' in timer) || now < timer.ends) return;
+		const ended = timer.ends;
+		const timedSet = !!progress?.timer;
+		workout.advance(now);
+		// Only cue a deadline that just passed, even after the phone slept.
+		if (now - ended >= 2000) return;
+		if (timedSet) afterSet(true);
+		else {
 			navigator.vibrate?.([30, 50, 30]);
 			pop(1.05);
 		}
@@ -119,14 +122,25 @@
 	const over = $derived(!!workout && (workout.allDone || workout.finished));
 	const lift = $derived(workout?.exercises[workout.current]);
 	const upNext = $derived(workout && workout.next >= 0 ? workout.exercises[workout.next] : null);
-	const mode = $derived(over ? 'done' : progress?.rest ? 'rest' : 'set');
-	const left = $derived(progress?.rest ? Math.max(0, Math.ceil((progress.rest.ends - now) / 1000)) : 0);
+	const mode = $derived(over ? 'done' : progress?.rest ? 'rest' : workout?.duration ? 'timed' : 'set');
+	const timer = $derived(progress?.timer ?? progress?.rest);
+	const left = $derived.by(() => {
+		if (!timer) return workout?.duration ?? 0;
+		const ms = 'ends' in timer ? timer.ends - now : timer.remaining;
+		return Math.max(0, Math.min(timer.total, Math.ceil(ms / 1000)));
+	});
+	const setLabel = $derived(workout && lift ? `Set ${workout.doneOf(lift) + 1} of ${lift.sets}` : '');
+	const dialLabel = $derived.by(() => {
+		if (mode === 'done') return 'Workout finished';
+		if (mode === 'rest') return `Rest, ${clock(left)} left`;
+		return mode === 'timed' ? `${setLabel}, ${clock(left)} left` : setLabel;
+	});
 	const fraction = $derived.by(() => {
 		if (!workout) return 0;
 		// once over, the ring shows the share of sets done: only a completed workout closes it
 		if (mode === 'done') return workout.doneSets / workout.total;
-		if (!progress?.rest) return 0;
-		return wind ? 1 : Math.min(1, left / progress.rest.total);
+		if (!timer) return 0;
+		return wind && mode === 'rest' ? 1 : left / timer.total;
 	});
 	const seconds = $derived(progress ? Math.max(0, (progress.finished ?? now) - progress.started) / 1000 : 0);
 	const elapsed = $derived(clock(seconds));
@@ -137,7 +151,7 @@
 		const lifts = workout.exercises.filter((exercise) => workout.doneOf(exercise) === exercise.sets).length;
 		return [
 			{ id: 'sets', label: plural(sets, 'set'), value: sets, format: String },
-			{ id: 'lifts', label: plural(lifts, 'lift'), value: lifts, format: String },
+			{ id: 'lifts', label: plural(lifts, 'exercise'), value: lifts, format: String },
 			{ id: 'time', label: 'time', value: Math.floor(seconds), format: clock }
 		];
 	});
@@ -208,7 +222,7 @@
 					</div>
 					{#if mode !== 'done'}
 						{const done = $derived(workout.doneOf(lift))}
-						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {lift.reps} reps each">
+						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {perSet(lift)}{lift.unit ? '' : ' reps'} each">
 							{#each { length: lift.sets }, k}
 								<button
 									type="button"
@@ -228,14 +242,20 @@
 					bind:this={ring}
 					class="w-[min(100vw-3rem,342px)] lg:col-start-1 lg:w-105"
 					role="timer"
-					aria-label={mode === 'rest' ? `Rest, ${clock(left)} left` : mode === 'set' ? `Set ${workout.doneOf(lift) + 1} of ${lift.sets}` : 'Workout finished'}
+					aria-label={dialLabel}
 				>
 					<!-- on a larger screen the empty track is already the week's light ramp -->
-					<Dial {fraction} fast={wind || mode !== 'rest'} class="md:[--track:color-mix(in_oklab,var(--ramp-mid)_40%,transparent)]">
-						<div class="grid h-[1em] place-items-center text-8xl *:col-start-1 *:row-start-1 lg:text-[128px]">
+					<Dial {fraction} fast={wind || !timer} class="md:[--track:color-mix(in_oklab,var(--ramp-mid)_40%,transparent)]">
+						{#if mode === 'rest'}
+							<span class="font-label text-muted-foreground">Rest</span>
+						{/if}
+						<div class={[
+							'grid h-[1em] place-items-center *:col-start-1 *:row-start-1',
+							left >= 6000 ? 'text-[min(14vw,60px)] lg:text-7xl' : left >= 600 ? 'text-[min(18vw,76px)] lg:text-8xl' : 'text-[min(23vw,96px)] lg:text-[128px]'
+						]}>
 							{#key mode}
 								<span class="grid place-items-center" in:morph={{ scale: 0.9, blur: 6, duration: 250 }} out:morph={{ scale: 0.9, blur: 6, duration: 120 }}>
-									{#if mode === 'rest'}
+									{#if mode === 'rest' || mode === 'timed'}
 										<DialNumber value={clock(left)} instant={!bump} />
 									{:else if mode === 'set'}
 										<DialNumber value={workout.doneOf(lift) + 1} unit="of {lift.sets}" />
@@ -247,8 +267,10 @@
 								</span>
 							{/key}
 						</div>
-						{#if upNext && mode !== 'done'}
-							<!-- what comes next: the reps, and the lift too when the next set is another lift's -->
+						{#if mode === 'timed'}
+							<span class="font-label text-muted-foreground">{setLabel}</span>
+						{:else if upNext && mode !== 'done'}
+							<!-- what comes next: the target, and the exercise too when the next set is another lift's -->
 							<span class="grid max-w-[78%] *:col-start-1 *:row-start-1">
 								{#key `${mode}-${upNext.id}`}
 									<span
@@ -259,7 +281,7 @@
 										{#if upNext.id !== lift.id}
 											<span class="truncate text-muted-foreground">{upNext.name}</span>
 										{/if}
-										<span class="shrink-0 whitespace-nowrap">× {upNext.reps}</span>
+										<span class="shrink-0 whitespace-nowrap">{upNext.unit ? '' : '× '}{perSet(upNext)}</span>
 									</span>
 								{/key}
 							</span>
@@ -268,7 +290,7 @@
 				</div>
 
 				{#if mode === 'done'}
-					<dl class="flex gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
+					<dl class="flex gap-6 sm:gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
 						{#each summary as stat, i (stat.id)}
 							<div class="grid justify-items-center gap-2">
 								<dt class="row-start-2 font-mono text-xs leading-none text-muted-foreground">{stat.label}</dt>
@@ -283,7 +305,7 @@
 
 			<div class="flex w-[min(100%,480px)] gap-2 lg:col-start-1 lg:w-105">
 				{#if mode !== 'done'}
-					<Button variant="secondary" size="xl" class="w-16 shrink-0 px-0 lg:hidden" aria-label="All lifts" onclick={() => (sheet = true)}>
+					<Button variant="secondary" size="xl" class="w-16 shrink-0 px-0 lg:hidden" aria-label="All exercises" onclick={() => (sheet = true)}>
 						<ListChecksIcon />
 					</Button>
 				{/if}
@@ -292,6 +314,11 @@
 						<div class="flex gap-2" in:morph={{ scale: 0.96, blur: 4, duration: 200 }} out:morph={{ scale: 0.96, blur: 4, duration: 100 }}>
 							{#if mode === 'set'}
 								<Button size="xl" class="flex-1" onclick={() => afterSet(workout.tick())}>Done</Button>
+							{:else if mode === 'timed'}
+								<Button variant="secondary" size="xl" class="flex-1 px-2" onclick={() => afterSet(workout.tick())}>Done</Button>
+								<Button size="xl" class="flex-1 px-2" onclick={() => workout.toggleTimer()}>
+									{!progress.timer ? 'Start' : 'ends' in progress.timer ? 'Pause' : 'Resume'}
+								</Button>
 							{:else if mode === 'rest'}
 								<Button variant="secondary" size="xl" class="w-30 shrink-0 px-0" onclick={addRest}>+15s</Button>
 								<Button size="xl" class="flex-1" onclick={skip}>Skip</Button>
@@ -307,7 +334,7 @@
 		<!-- desktop: every lift beside the dial, hanging from its top -->
 		<aside
 			class="hidden animate-in flex-col self-start rounded-card bg-card px-3 pt-2 pb-3 shadow-card duration-240 ease-out fade-in-0 slide-in-from-bottom-1.5 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:flex"
-			aria-label="All lifts"
+			aria-label="All exercises"
 		>
 			<header class="flex items-baseline justify-between gap-3 px-3 pt-3.5 pb-4">
 				<h2 class="truncate text-xl leading-tight font-semibold tracking-[-0.03em]">{title}</h2>

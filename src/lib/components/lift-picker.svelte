@@ -27,7 +27,7 @@
 	<Combobox.Input
 		id="lift-{id}"
 		maxlength={60}
-		placeholder="Find or name a lift"
+		placeholder="Find or name an exercise"
 		autocomplete="off"
 		autocapitalize="words"
 		enterkeyhint="next"
@@ -61,7 +61,7 @@
 			<Combobox.Viewport bind:ref={viewport} class="overscroll-contain">
 				<Combobox.Group>
 					<Combobox.GroupHeading class="px-3 py-2 text-xs font-label text-muted-foreground">
-						{matches.length ? 'Exercises' : 'Custom lift'}
+						{matches.length ? 'Exercises' : 'Custom exercise'}
 					</Combobox.GroupHeading>
 					{#each matches as match (match)}
 						<Combobox.Item value={match} class="flex min-h-11 cursor-pointer items-center rounded-lg px-3 font-label data-highlighted:bg-accent">
