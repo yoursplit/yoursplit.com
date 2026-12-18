@@ -22,6 +22,13 @@
       "when": 1797633646372,
       "tag": "0002_workout_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797637725539,
+      "tag": "0003_saved_splits",
+      "breakpoints": true
     }
   ]
 }

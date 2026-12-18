@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import type { Day } from '../../split.ts';
 import { user } from './auth.schema.ts';
 
@@ -38,4 +38,19 @@ export const currentSplit = pgTable(
 	},
 	// Browse counts and orders by followers.
 	(t) => [index().on(t.splitId)]
+);
+
+/** Private bookmarks, independent of the split used for Today. */
+export const savedSplit = pgTable(
+	'saved_split',
+	{
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		splitId: uuid()
+			.notNull()
+			.references(() => split.id, { onDelete: 'cascade' }),
+		savedAt: timestamp({ withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.splitId] }), index().on(t.splitId)]
 );

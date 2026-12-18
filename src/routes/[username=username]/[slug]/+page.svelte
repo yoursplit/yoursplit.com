@@ -9,11 +9,12 @@
 	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { getMe } from '#lib/account.remote.ts';
-	import { followSplit, getSplit } from '#lib/splits.remote.ts';
+	import { followSplit, getSplit, setBookmark } from '#lib/splits.remote.ts';
 	import { WEEKDAYS, dayName, nextTrainingDay, plural, trainingDays } from '#lib/split.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import CopyButton from '#lib/components/copy-button.svelte';
@@ -42,6 +43,7 @@
 	const next = $derived(nextTrainingDay(split.days, day));
 
 	const url = $derived(`${page.url.origin}/${split.owner.username}/${split.slug}`);
+	const login = $derived(`/login?next=${encodeURIComponent(page.url.pathname)}`);
 	const description = $derived(
 		count
 			? `${count} ${plural(count, 'day')} a week: ${[...new Set(split.days.filter((d) => d.exercises.length).map(dayName))].join(', ')}.`
@@ -71,6 +73,17 @@
 		}
 	}
 
+	async function bookmark() {
+		if (setBookmark.pending) return;
+		const saved = !split.saved;
+		try {
+			await setBookmark({ id: split.id, saved }).updates(query.withOverride((s) => ({ ...s, saved })));
+			toast(saved ? 'Split saved' : 'Removed from saved splits');
+		} catch {
+			toast.error(saved ? 'Could not save this split' : 'Could not remove this split');
+		}
+	}
+
 	/** Today grows into the row from nothing, taking the gap with it, so the row never jumps. */
 	function grow(node: HTMLElement) {
 		const width = node.offsetWidth;
@@ -93,8 +106,8 @@
 </svelte:head>
 
 <main class="isolate mx-auto grid max-w-176 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-12 lg:pt-10 lg:pb-24">
-	<header class="grid justify-items-start gap-5 px-5 md:px-0 lg:justify-items-center lg:gap-7 lg:text-center">
-		<div class="grid justify-items-start gap-4 lg:justify-items-center lg:gap-[18px]">
+	<header class="grid justify-items-start gap-5 px-1 sm:px-5 md:px-0 lg:justify-items-center lg:gap-7 lg:text-center">
+		<div class="grid justify-items-start gap-4 max-sm:px-4 lg:justify-items-center lg:gap-[18px]">
 			<a
 				href="/{split.owner.username}"
 				class="-mb-1 -ml-1.5 inline-flex h-11 items-center gap-2.5 rounded-full pr-3 pl-1.5 font-label tracking-[-0.01em] text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.97]"
@@ -122,7 +135,7 @@
 					<Button
 						href="/today"
 						size="lg"
-						class="max-md:flex-1"
+						class="max-md:flex-1 max-sm:px-2"
 						{@attach (node: HTMLElement) => {
 							if (focusToday) node.focus();
 							focusToday = false;
@@ -132,21 +145,34 @@
 					</Button>
 				</span>
 				<span
-					class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-muted font-label tracking-[-0.01em] text-muted-foreground max-md:w-13 md:px-[22px]"
+					class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-muted font-label tracking-[-0.01em] text-muted-foreground max-md:w-12 md:px-[22px]"
 					in:fly={{ y: 6, duration: ms(200) }}
 				>
 					<CheckIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
 					<span class="max-md:sr-only">In use</span>
 				</span>
 			{:else if me}
-				<Button size="lg" class="max-md:flex-1" onclick={follow}>Use this split</Button>
+				<Button size="lg" class="max-md:flex-1 max-sm:px-2" onclick={follow}>Use this split</Button>
 			{:else}
-				<Button href="/login?next={encodeURIComponent(page.url.pathname)}" size="lg" class="max-md:flex-1">Use this split</Button>
+				<Button href={login} size="lg" class="max-md:flex-1 max-sm:px-2">Use this split</Button>
 			{/if}
+			<Button
+				variant="secondary"
+				size="lg"
+				class="max-md:w-12 max-md:px-0 md:min-w-30"
+				href={me ? undefined : login}
+				onclick={me ? bookmark : undefined}
+				aria-label="Save split"
+				aria-pressed={me ? split.saved : undefined}
+				title={split.saved ? 'Remove from saved splits' : 'Save split'}
+			>
+				<BookmarkIcon data-icon="inline-start" fill={split.saved ? 'currentColor' : 'none'} aria-hidden="true" />
+				<span class="max-md:sr-only">{split.saved ? 'Saved' : 'Save'}</span>
+			</Button>
 			<!-- Share keeps "Copied"'s width on a desktop, so the centred row never re-centres -->
-			<CopyButton url={page.url.origin + page.url.pathname} size="lg" labelClass="max-md:sr-only" class="max-md:w-13 max-md:px-0 md:min-w-30" />
+			<CopyButton url={page.url.origin + page.url.pathname} size="lg" labelClass="max-md:sr-only" class="max-md:w-12 max-md:px-0 md:min-w-30" />
 			{#if split.mine}
-				<Button href="/{split.owner.username}/{split.slug}/edit" variant="secondary" size="lg" class="max-md:w-13 max-md:px-0">
+				<Button href="/{split.owner.username}/{split.slug}/edit" variant="secondary" size="lg" class="max-md:w-12 max-md:px-0">
 					<PencilIcon />
 					<span class="max-md:sr-only">Edit</span>
 				</Button>

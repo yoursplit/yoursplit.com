@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 import { command, getRequestEvent, query, requested } from '$app/server';
 import { and, desc, eq, gt, ilike, like, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { currentSplit, split, user } from '#lib/server/db/schema.ts';
+import { currentSplit, savedSplit, split, user } from '#lib/server/db/schema.ts';
 import { requireUser } from '#lib/server/guard.ts';
 import { SplitSchema, trainingDays } from '#lib/split.ts';
 import { slugify } from '#lib/usernames.ts';
@@ -15,6 +15,9 @@ const owner = {
 
 /** How many people follow a split. */
 const followers = db.$count(currentSplit, eq(currentSplit.splitId, split.id));
+
+const following = (userId: string) =>
+	db.$count(currentSplit, and(eq(currentSplit.userId, userId), eq(currentSplit.splitId, split.id)));
 
 const card = {
 	id: split.id,
@@ -28,21 +31,49 @@ const card = {
 export const getSplit = query(
 	v.object({ username: v.string(), slug: v.string() }),
 	async ({ username, slug }) => {
+		const me = getRequestEvent().locals.user;
 		const [row] = await db
-			.select({ ...card, userId: split.userId, owner })
+			.select({
+				...card, userId: split.userId, owner,
+				...(me && {
+					following: following(me.id),
+					saved: db.$count(savedSplit, and(eq(savedSplit.userId, me.id), eq(savedSplit.splitId, split.id)))
+				})
+			})
 			.from(split)
 			.innerJoin(user, eq(split.userId, user.id))
 			.where(and(eq(user.username, username), eq(split.slug, slug)))
 			.limit(1);
 		if (!row) error(404, 'Split not found');
 
-		const me = getRequestEvent().locals.user;
-		const following =
-			!!me &&
-			(await db.$count(currentSplit, and(eq(currentSplit.userId, me.id), eq(currentSplit.splitId, row.id)))) > 0;
-
 		const { userId, ...rest } = row;
-		return { ...rest, mine: me?.id === userId, following };
+		return { ...rest, mine: me?.id === userId, following: !!row.following, saved: !!row.saved };
+	}
+);
+
+/** Private bookmarks, newest first. Always show the creator's latest version. */
+export const getSavedSplits = query(async () => {
+	const me = requireUser();
+	return db
+		.select({ ...card, owner, following: following(me.id) })
+		.from(savedSplit)
+		.innerJoin(split, eq(savedSplit.splitId, split.id))
+		.innerJoin(user, eq(split.userId, user.id))
+		.where(eq(savedSplit.userId, me.id))
+		.orderBy(desc(savedSplit.savedAt), desc(split.id));
+});
+
+export const setBookmark = command(
+	v.object({ id: v.pipe(v.string(), v.uuid()), saved: v.boolean() }),
+	async ({ id, saved }) => {
+		const me = requireUser({ redirect: false });
+		if (saved) {
+			if ((await db.$count(split, eq(split.id, id))) === 0) error(404, 'Split not found');
+			await db.insert(savedSplit).values({ userId: me.id, splitId: id }).onConflictDoNothing();
+		} else {
+			await db.delete(savedSplit).where(and(eq(savedSplit.userId, me.id), eq(savedSplit.splitId, id)));
+		}
+		await Promise.all([requested(getSplit, 1).refreshAll(), getSavedSplits().refresh()]);
 	}
 );
 
@@ -168,10 +199,16 @@ export const deleteSplit = command(v.pipe(v.string(), v.uuid()), async (id) => {
 /** Follow a split, yours or anyone's: it becomes your Today. */
 export const followSplit = command(v.pipe(v.string(), v.uuid()), async (id) => {
 	const me = requireUser({ redirect: false });
-	if ((await db.$count(split, eq(split.id, id))) === 0) error(404, 'Split not found');
+	const [exists, previous] = await Promise.all([db.$count(split, eq(split.id, id)), getToday()]);
+	if (!exists) error(404, 'Split not found');
 	await db
 		.insert(currentSplit)
 		.values({ userId: me.id, splitId: id })
 		.onConflictDoUpdate({ target: currentSplit.userId, set: { splitId: id } });
-	await requested(getSplit, 1).refreshAll();
+
+	// Switching back from Saved can reuse the previous split's cached "In use" state.
+	if (previous && previous.id !== id) {
+		await getSplit({ username: previous.owner.username, slug: previous.slug }).refresh();
+	}
+	await Promise.all([requested(getSplit, 1).refreshAll(), getSavedSplits().refresh(), getToday().refresh()]);
 });

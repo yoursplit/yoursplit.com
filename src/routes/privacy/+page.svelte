@@ -13,13 +13,13 @@
 	<h2>What we keep</h2>
 	<p>
 		You sign in with Google. We keep your name and email address and discard your Google profile picture.
-		We save your username, character, accent colour and the splits you make or follow.
+		We keep your username, character, accent colour, the splits you make, the split you follow and your saved splits.
 	</p>
 
 	<h2>What is public</h2>
 	<p>
-		Your splits, username, name and character are public. Your email address is never
-		shown.
+		The splits you create, your username, name and character are public. Your email address and
+		list of saved splits are private.
 	</p>
 
 	<h2>Cookies</h2>

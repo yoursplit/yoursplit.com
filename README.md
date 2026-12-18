@@ -41,6 +41,12 @@ You do not need Google credentials to work on the app. In development, opening `
 
 `npm run dev` runs the app in Node. To run the built app the way it is deployed, in Cloudflare's local Workers runtime, use `npm run build` and then `npm run preview`.
 
+## Saved splits
+
+Sign in and tap **Save** on any split. Open **Saved** to see your private list, newest first. Each bookmark opens the creator's latest version. Tap **Saved** on the split to remove it from your list.
+
+Choose **Use this split** to switch your Today workout. Saving or removing a bookmark leaves Today unchanged.
+
 ## Your character
 
 Open **Account** to choose headwear, eyes, glasses, wristbands and shoes. Drag the preview to turn it. **Save character** updates your public portrait and the figure in your exercise demos, on rest days and at the end of a workout. Your character wears the app accent, which you can also change from the account menu.
