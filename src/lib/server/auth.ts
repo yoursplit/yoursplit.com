@@ -24,7 +24,7 @@ export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
 	disabledPaths: [
-		// Name and picture come from Google; nothing in the app edits them.
+		// Names are edited through our own account form, which validates them. Pictures come from Google.
 		'/update-user',
 		// Production hands profiles on but never signs anyone in from one, so the shared secret
 		// is no way into production.
