@@ -69,12 +69,14 @@
 
 	const focus = (id: string) => document.getElementById(id)?.focus();
 
+	/** What a new row starts with, until a pick or an edit changes it. */
+	const fresh = { sets: 4, reps: '6-8' };
 	const unpicked = new Set<string>();
 	function add() {
 		if (lifts.length >= 20) return;
 		const id = crypto.randomUUID();
 		unpicked.add(id);
-		lifts.push({ id, name: '', sets: 3, reps: '10-12' });
+		lifts.push({ id, name: '', ...fresh });
 		// render the row now, so the next key typed already lands in it
 		flushSync();
 		focus(`lift-${id}`);
@@ -83,7 +85,7 @@
 	function pick(i: number, name: string) {
 		const row = lifts[i];
 		row.name = name;
-		if (!unpicked.delete(row.id) || row.unit || row.sets !== 3 || row.reps !== '10-12') return;
+		if (!unpicked.delete(row.id) || row.unit || row.sets !== fresh.sets || row.reps !== fresh.reps) return;
 		const match = exerciseName(name);
 		const target = match && measuredTargets[match];
 		if (target) lifts[i] = { id: row.id, name, ...target };
