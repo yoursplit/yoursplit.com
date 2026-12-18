@@ -29,7 +29,7 @@
 		<Avatar person={me} class="transition-transform motion-safe:group-hover/trigger:scale-105" />
 		<span class="sr-only">Account</span>
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="end" sideOffset={10} class="w-69 min-[23rem]:pointer-coarse:w-83">
+	<DropdownMenu.Content align="end" sideOffset={10} class="w-78 max-w-[calc(100vw-2rem)] pointer-coarse:w-94">
 		<DropdownMenu.Label class="grid gap-1 pt-2">
 			<span class="truncate text-sm text-foreground">{me.name}</span>
 			<span class="truncate">@{me.username}</span>
