@@ -48,10 +48,10 @@
 	const link = $derived(new URL(demo.path, page.url.origin));
 
 	const team = [
-		{ name: 'Oleg', github: 'olegpolin' },
-		{ name: 'Boden', github: 'bodenharris' },
-		{ name: 'Luke', github: 'lukesantos34' },
-		{ name: 'Thomas', github: 'thomaswalsh1' }
+		{ name: 'Oleg', href: 'https://olegpolin.com/' },
+		{ name: 'Boden', href: 'https://bodenharris.vercel.app/' },
+		{ name: 'Luke', href: 'https://github.com/lukesantos34' },
+		{ name: 'Thomas', href: 'https://tmwalsh.com/' }
 	];
 
 	const description = 'Build your weekly workout split and share it as a link.';
@@ -152,9 +152,11 @@
 		<Logo />
 		<p class="text-sm text-muted-foreground">
 			Made by
-			{#each team as { name, github }, i (github)}
+			{#each team as { name, href }, i (href)}
 				{i === 0 ? '' : i === team.length - 1 ? ' and ' : ', '}<a
-					href="https://github.com/{github}"
+					{href}
+					target="_blank"
+					rel="noopener"
 					class="underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline">{name}</a
 				>
 			{/each}
@@ -162,7 +164,7 @@
 	</div>
 	<nav aria-label="Footer" class="-mx-3 flex gap-1">
 		<Button href="/browse" variant="quiet" size="sm">Browse</Button>
-		<Button href="https://github.com/yoursplit/yoursplit.com" variant="quiet" size="sm">GitHub</Button>
+		<Button href="https://github.com/yoursplit/yoursplit.com" target="_blank" rel="noopener" variant="quiet" size="sm">GitHub</Button>
 		<Button href="/privacy" variant="quiet" size="sm">Privacy</Button>
 		<Button href="/terms" variant="quiet" size="sm">Terms</Button>
 	</nav>
