@@ -3,6 +3,7 @@
 	import { ModeWatcher } from 'mode-watcher';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
 	import CompassIcon from '@lucide/svelte/icons/compass';
 	import PencilLineIcon from '@lucide/svelte/icons/pencil-line';
@@ -20,16 +21,17 @@
 	const me = $derived(await getMe());
 	const path = $derived(page.url.pathname);
 
-	// Someone else's split lights Browse only when it was opened from Browse, not from a shared link.
-	let fromBrowse = $state(false);
+	// Keep the collection highlighted when opening a split from it.
+	let fromPath = $state<string>();
 	afterNavigate(({ from, to }) => {
-		if (from?.url.pathname !== to?.url.pathname) fromBrowse = from?.url.pathname === '/browse';
+		if (from?.url.pathname !== to?.url.pathname) fromPath = from?.url.pathname;
 	});
 
 	const section = $derived.by(() => {
 		if (path === '/today' || path === '/workout') return 'today';
+		if (path === '/me/saved' || (fromPath === '/me/saved' && page.route.id === '/[username=username]/[slug]')) return 'saved';
 		if (me && (path === '/new' || path === `/${me.username}` || path.startsWith(`/${me.username}/`))) return 'mine';
-		if (path === '/browse' || path === '/browse/exercises' || (fromBrowse && page.route.id?.startsWith('/[username=username]'))) return 'browse';
+		if (path === '/browse' || path === '/browse/exercises' || (fromPath === '/browse' && page.route.id?.startsWith('/[username=username]'))) return 'browse';
 		return null;
 	});
 
@@ -38,6 +40,7 @@
 			? [
 					{ id: 'today', href: '/today', label: 'Today', icon: CalendarCheckIcon },
 					{ id: 'mine', href: `/${me.username}`, label: 'My splits', icon: PencilLineIcon },
+					{ id: 'saved', href: '/me/saved', label: 'Saved', icon: BookmarkIcon },
 					{ id: 'browse', href: '/browse', label: 'Browse', icon: CompassIcon }
 				]
 			: []

@@ -3,6 +3,7 @@
 	and its heaviest day lights. On a phone it is a row: the name on the left, a small week on the right.
 -->
 <script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import type { Profile } from '#lib/character.ts';
 	import Avatar from '#lib/components/avatar.svelte';
@@ -12,12 +13,14 @@
 	let {
 		split,
 		owner,
-		byline = true
+		byline = true,
+		inUse = false
 	}: {
 		split: { slug: string; name: string; days: Day[]; followers: number };
 		owner: Profile;
 		/** Show who made it (a person's own page leaves it out). */
 		byline?: boolean;
+		inUse?: boolean;
 	} = $props();
 
 	const count = $derived(trainingDays(split.days));
@@ -33,6 +36,9 @@
 	/>
 	<span class="col-start-1 row-start-1 flex min-w-0 flex-col gap-1.5 md:row-start-2 md:gap-2.5">
 		<span class="line-clamp-2 text-sm leading-[1.3] font-semibold tracking-[-0.015em] md:min-h-[2lh] xl:line-clamp-1 xl:min-h-0">
+			{#if inUse}
+				<CheckIcon class="mr-1 inline size-4" aria-hidden="true" /><span class="sr-only">In use, </span>
+			{/if}
 			{split.name}
 		</span>
 		<span class="mt-auto flex items-center gap-2 text-xs leading-none text-muted-foreground">
