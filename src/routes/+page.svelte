@@ -47,6 +47,13 @@
 	const top = heaviest(demo.days);
 	const link = $derived(new URL(demo.path, page.url.origin));
 
+	const team = [
+		{ name: 'Oleg', href: 'https://olegpolin.com/' },
+		{ name: 'Boden', href: 'https://bodenharris.vercel.app/' },
+		{ name: 'Luke', href: 'https://github.com/lukesantos34' },
+		{ name: 'Thomas', href: 'https://tmwalsh.com/' }
+	];
+
 	const description = 'Build your weekly workout split and share it as a link.';
 
 	// a stage rises into place the first time it scrolls into view
@@ -140,10 +147,24 @@
 	</div>
 </main>
 
-<footer class="mx-auto flex max-w-316 items-center justify-between px-6 pt-18 pb-12 md:px-8">
-	<Logo />
-	<nav aria-label="Footer" class="-mr-3 flex gap-1">
+<footer class="mx-auto flex max-w-316 flex-wrap items-center justify-between gap-x-6 gap-y-5 px-6 pt-18 pb-12 md:px-8">
+	<div class="grid gap-2">
+		<Logo />
+		<p class="text-sm text-muted-foreground">
+			Made by
+			{#each team as { name, href }, i (href)}
+				{i === 0 ? '' : i === team.length - 1 ? ' and ' : ', '}<a
+					{href}
+					target="_blank"
+					rel="noopener"
+					class="underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline">{name}</a
+				>
+			{/each}
+		</p>
+	</div>
+	<nav aria-label="Footer" class="-mx-3 flex gap-1">
 		<Button href="/browse" variant="quiet" size="sm">Browse</Button>
+		<Button href="https://github.com/yoursplit/yoursplit.com" target="_blank" rel="noopener" variant="quiet" size="sm">GitHub</Button>
 		<Button href="/privacy" variant="quiet" size="sm">Privacy</Button>
 		<Button href="/terms" variant="quiet" size="sm">Terms</Button>
 	</nav>
