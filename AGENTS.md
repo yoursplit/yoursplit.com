@@ -34,6 +34,7 @@ Most of this tech stack had a recent major version, so your training data is lik
 - Character choices live in `src/lib/character.ts`. Keep the SVG portrait in `avatar.svelte` and the 3D model in `src/lib/demo/model.ts` in sync. Portraits show their owner's character. Demos, rest days and celebrations use the viewer's character (Classic for guests). The app and character share one accent. Load Three.js only from the mounted `figure-canvas.svelte`.
 - Search keywords only suggest exercises. The first pick on an untouched new row can use `measuredTargets` in `src/lib/exercises.ts`. Keep edited and saved targets intact when renaming exercises.
 - Following a split makes it your Today; a user follows one split at a time. The button for it reads "Use this split". Workout progress stays in the browser (`src/lib/workout.svelte.ts`); nothing about a workout is stored on the server.
+- Forking (`/[username]/[slug]/fork`) opens the editor filled in with someone else's split and stores nothing until Save. `split.forked_from` keeps the original for the credit and the fork count, and is cleared when the original is deleted. A saved fork becomes your Today only if you were using the original, or had no Today.
 - Saved splits (`/me/saved`) are private bookmarks in `saved_split`. They point to the original splits. Saving or removing one leaves Today and follower counts alone.
 
 ## Database

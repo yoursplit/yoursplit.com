@@ -11,6 +11,7 @@
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import GitForkIcon from '@lucide/svelte/icons/git-fork';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { getMe } from '#lib/account.remote.ts';
@@ -44,6 +45,7 @@
 
 	const url = $derived(`${page.url.origin}/${split.owner.username}/${split.slug}`);
 	const login = $derived(`/login?next=${encodeURIComponent(page.url.pathname)}`);
+	const fork = $derived(`/${split.owner.username}/${split.slug}/fork`);
 	const description = $derived(
 		count
 			? `${count} ${plural(count, 'day')} a week: ${[...new Set(split.days.filter((d) => d.exercises.length).map(dayName))].join(', ')}.`
@@ -126,7 +128,25 @@
 						<span class="sr-only">using it</span>
 					</span>
 				{/if}
+				{#if split.forks > 0}
+					<span aria-hidden="true">·</span>
+					<span class="inline-flex items-center gap-1.5" title="Forks">
+						<GitForkIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
+						<Roll value={split.forks} />
+						<span class="sr-only">{plural(split.forks, 'fork')}</span>
+					</span>
+				{/if}
 			</p>
+			{#if split.original}
+				<p class="-mt-1 text-sm text-muted-foreground">
+					Forked from
+					<a
+						href="/{split.original.username}/{split.original.slug}"
+						class="text-foreground underline decoration-border underline-offset-4 transition-colors duration-150 ease-out hover:decoration-foreground"
+					>{split.original.name}</a>
+					<span class="whitespace-nowrap">by @{split.original.username}</span>
+				</p>
+			{/if}
 		</div>
 
 		<div class="flex w-full gap-2 md:w-auto">
@@ -175,6 +195,17 @@
 				<Button href="/{split.owner.username}/{split.slug}/edit" variant="secondary" size="lg" class="max-md:w-12 max-md:px-0">
 					<PencilIcon />
 					<span class="max-md:sr-only">Edit</span>
+				</Button>
+			{:else}
+				<Button
+					href={me ? fork : `/login?next=${encodeURIComponent(fork)}`}
+					variant="secondary"
+					size="lg"
+					class="max-md:w-12 max-md:px-0"
+					title="Make your own version"
+				>
+					<GitForkIcon data-icon="inline-start" aria-hidden="true" />
+					<span class="max-md:sr-only">Fork</span>
 				</Button>
 			{/if}
 		</div>

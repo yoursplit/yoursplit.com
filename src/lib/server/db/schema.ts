@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Day } from '../../split.ts';
 import { user } from './auth.schema.ts';
 
@@ -19,10 +19,12 @@ export const split = pgTable(
 		days: jsonb().$type<Day[]>().notNull(),
 		/** Derived from `days` on save, for the Browse filter. */
 		trainingDays: smallint().notNull(),
+		/** The split this one was forked from, for the credit and the fork count. A fork outlives its original. */
+		forkedFrom: uuid().references((): AnyPgColumn => split.id, { onDelete: 'set null' }),
 		createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow()
 	},
-	(t) => [unique().on(t.userId, t.slug)]
+	(t) => [unique().on(t.userId, t.slug), index().on(t.forkedFrom)]
 );
 
 /** The split each user is following: their own or someone else's. It drives Today. */

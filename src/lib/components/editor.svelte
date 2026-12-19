@@ -1,7 +1,7 @@
 <!--
-	The split editor, for a new split and for one you own. The name, then the week card: the week
-	switches days, the day takes a name, and its lifts are picked or typed, moved and removed. Nothing
-	is saved until Save; leaving with changes asks first.
+	The split editor, for a new split, for one you own and for a fork of someone else's. The name,
+	then the week card: the week switches days, the day takes a name, and its lifts are picked or
+	typed, moved and removed. Nothing is saved until Save; leaving with changes asks first.
 -->
 <script lang="ts">
 	import { flushSync, tick, untrack } from 'svelte';
@@ -32,10 +32,13 @@
 
 	let {
 		split,
+		fork = false,
 		username
 	}: {
-		/** The split being edited; none for a new one. */
+		/** The split being edited or forked; none for a new one. */
 		split?: { id: string; slug: string; name: string; days: Day[] };
+		/** Save a new split that starts from `split`, and leave that one alone. */
+		fork?: boolean;
 		/** Its owner: Cancel and Delete go back to their pages. */
 		username: string;
 	} = $props();
@@ -203,13 +206,13 @@
 	let done = false;
 
 	async function save() {
-		if (split && !dirty) return goto(back);
+		if (split && !fork && !dirty) return goto(back);
 		checked = true;
 		const result = v.safeParse(SplitSchema, draft);
 		if (!result.success) return reveal(v.getDotPath(result.issues[0]) ?? 'name');
 		saving = true;
 		try {
-			const saved = await saveSplit({ id: split?.id, ...result.output });
+			const saved = await saveSplit({ ...(fork ? { forkOf: split?.id } : { id: split?.id }), ...result.output });
 			done = true;
 			await goto(`/${saved.username}/${saved.slug}`, { refreshAll: true });
 		} catch {
@@ -288,7 +291,7 @@
 				{#if saving}<Loader2Icon class="absolute animate-spin" />{/if}
 			</Button>
 			<Button href={back} variant="secondary" size="lg">Cancel</Button>
-			{#if split}
+			{#if split && !fork}
 				<Button variant="secondary" size="lg" class="w-13 px-0" onclick={() => (confirming = true)}>
 					<Trash2Icon />
 					<span class="sr-only">Delete split</span>
@@ -468,7 +471,7 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-{#if split}
+{#if split && !fork}
 	<Dialog.Root bind:open={confirming}>
 		<Dialog.Content showCloseButton={false} interactOutsideBehavior={deleting ? 'ignore' : 'close'}>
 			<Dialog.Header>

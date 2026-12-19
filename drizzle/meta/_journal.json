@@ -29,6 +29,13 @@
       "when": 1797637725539,
       "tag": "0003_saved_splits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797639438734,
+      "tag": "0004_split_forks",
+      "breakpoints": true
     }
   ]
 }
