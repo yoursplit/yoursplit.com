@@ -28,7 +28,7 @@
 	<h2>Deleting</h2>
 	<p>
 		You can delete your account from the <a href="/account">Account</a> page. Everything that belongs to it, your
-		splits included, is deleted with it.
+		splits included, is deleted with it. Forks other people made of your splits stay theirs, without the credit to you.
 	</p>
 
 	<h2>Contact</h2>

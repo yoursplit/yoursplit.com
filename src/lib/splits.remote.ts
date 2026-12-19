@@ -1,7 +1,8 @@
 import * as v from 'valibot';
 import { error } from '@sveltejs/kit';
 import { command, getRequestEvent, query, requested } from '$app/server';
-import { and, desc, eq, gt, ilike, like, or } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, like, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '#lib/server/db/index.ts';
 import { currentSplit, savedSplit, split, user } from '#lib/server/db/schema.ts';
 import { requireUser } from '#lib/server/guard.ts';
@@ -27,6 +28,12 @@ const card = {
 	followers
 };
 
+/** How many splits were forked from one. Written out because `$count` does not take an alias of the same table. */
+const forks = sql`(select count(*) from ${split} fork where fork.forked_from = ${split.id})`.mapWith(Number);
+
+const original = alias(split, 'original');
+const originalOwner = alias(user, 'original_owner');
+
 /** One split, for its public page and its editor. */
 export const getSplit = query(
 	v.object({ username: v.string(), slug: v.string() }),
@@ -35,6 +42,9 @@ export const getSplit = query(
 		const [row] = await db
 			.select({
 				...card, userId: split.userId, owner,
+				forks,
+				original: { slug: original.slug, name: original.name },
+				originalOwner: originalOwner.username,
 				...(me && {
 					following: following(me.id),
 					saved: db.$count(savedSplit, and(eq(savedSplit.userId, me.id), eq(savedSplit.splitId, split.id)))
@@ -42,12 +52,20 @@ export const getSplit = query(
 			})
 			.from(split)
 			.innerJoin(user, eq(split.userId, user.id))
+			.leftJoin(original, eq(split.forkedFrom, original.id))
+			.leftJoin(originalOwner, eq(original.userId, originalOwner.id))
 			.where(and(eq(user.username, username), eq(split.slug, slug)))
 			.limit(1);
 		if (!row) error(404, 'Split not found');
 
-		const { userId, ...rest } = row;
-		return { ...rest, mine: me?.id === userId, following: !!row.following, saved: !!row.saved };
+		const { userId, original: source, originalOwner: creator, ...rest } = row;
+		return {
+			...rest,
+			original: source && creator ? { ...source, username: creator } : null,
+			mine: me?.id === userId,
+			following: !!row.following,
+			saved: !!row.saved
+		};
 	}
 );
 
@@ -156,10 +174,15 @@ const MAX_SPLITS = 50;
 /**
  * Create a split, or replace one you own when `id` is given. The whole week is one document,
  * so an edit is a single statement. A rename keeps the slug: shared links stay good.
+ * `forkOf` is someone else's split the new one started from.
  */
 export const saveSplit = command(
-	v.object({ id: v.optional(v.pipe(v.string(), v.uuid())), ...SplitSchema.entries }),
-	async ({ id, name, days }) => {
+	v.object({
+		id: v.optional(v.pipe(v.string(), v.uuid())),
+		forkOf: v.optional(v.pipe(v.string(), v.uuid())),
+		...SplitSchema.entries
+	}),
+	async ({ id, forkOf, name, days }) => {
 		const me = requireUser({ redirect: false });
 		const values = { name, days, trainingDays: trainingDays(days) };
 
@@ -177,12 +200,32 @@ export const saveSplit = command(
 			error(400, `You can have up to ${MAX_SPLITS} splits`);
 		}
 
-		const created = { ...values, id: crypto.randomUUID(), userId: me.id, slug: await freeSlug(me.id, name) };
+		// Deleted while its fork was being edited: save the fork anyway, without the credit.
+		const [source] = forkOf
+			? await db.select({ id: split.id }).from(split).where(and(eq(split.id, forkOf), ne(split.userId, me.id)))
+			: [];
+
+		const created = {
+			...values,
+			id: crypto.randomUUID(),
+			userId: me.id,
+			slug: await freeSlug(me.id, name),
+			forkedFrom: source?.id
+		};
+		const follow = db.insert(currentSplit).values({ userId: me.id, splitId: created.id });
 		await db.batch([
 			db.insert(split).values(created),
-			// Your first split is the one you follow.
-			db.insert(currentSplit).values({ userId: me.id, splitId: created.id }).onConflictDoNothing()
+			// Your first split is the one you follow, and a fork takes over from its original.
+			source
+				? follow.onConflictDoUpdate({
+						target: currentSplit.userId,
+						set: { splitId: created.id },
+						setWhere: eq(currentSplit.splitId, source.id)
+					})
+				: follow.onConflictDoNothing()
 		]);
+		// Today may have moved to the new split: replace what this tab still holds.
+		await Promise.all([getSavedSplits().refresh(), getToday().refresh()]);
 		return { username: me.username, slug: created.slug };
 	}
 );
