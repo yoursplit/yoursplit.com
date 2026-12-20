@@ -12,5 +12,13 @@
 		"vite.config.ts",
 		"drizzle.config.ts",
 		"cloudflare.config.ts"
+	],
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": [
+				"src/**/*"
+			]
+		}
 	]
 }
