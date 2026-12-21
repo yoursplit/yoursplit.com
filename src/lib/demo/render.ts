@@ -22,9 +22,8 @@ function floorShadow() {
 }
 
 /** Loaded from the mounted player only. The camera fits the whole rep, so it never tracks the weight. */
-export function createViewer(canvas: HTMLCanvasElement, character: Character, stillSize?: number) {
+export function createViewer(canvas: HTMLCanvasElement, character: Character) {
 	const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-	if (!stillSize) renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 	const scene = new T.Scene();
 	const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
 	const makeModel = (look: Character) => new Model(look, getComputedStyle(canvas).getPropertyValue('--brand-l').trim());
@@ -44,12 +43,12 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character, st
 	}
 
 	// Mesh order is stable within one movement, but equipment and body parts differ across lifts.
-	function frame(name: ExerciseName | Pose, time: number) {
+	function frame(name: ExerciseName | Pose, time: number, still: boolean) {
 		model.group.clear();
 		const bounds = new T.Box3();
-		const samples = stillSize ? 1 : 8;
+		const samples = still ? 1 : 8;
 		for (let i = 0; i < samples; i++) {
-			position(name, stillSize ? time : i / samples);
+			position(name, still ? time : i / samples);
 			bounds.expandByObject(model.group, true);
 		}
 		const center = bounds.getCenter(v());
@@ -60,7 +59,7 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character, st
 		const projectedHeight = (6 * size.y + elevation * diameter) / Math.hypot(6, elevation);
 		shadow.position.set(center.x, 0, center.z);
 		shadow.scale.set(Math.max(1.24, size.x * 1.45), Math.max(1.07, size.z * 1.4), 1);
-		return { name, center, elevation, diameter, projectedHeight };
+		return { name, still, center, elevation, diameter, projectedHeight };
 	}
 
 	let view: ReturnType<typeof frame> | undefined;
@@ -76,16 +75,17 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character, st
 			scene.add(model.group);
 			view = undefined;
 		},
-		draw(name: ExerciseName | Pose, time: number, angle: number) {
+		draw(name: ExerciseName | Pose, time: number, angle: number, stillSize?: number) {
 			const w = stillSize ?? canvas.clientWidth;
 			const h = stillSize ?? canvas.clientHeight;
-			if (width !== w || height !== h) {
+			const still = stillSize !== undefined;
+			if (width !== w || height !== h || view?.still !== still) {
 				width = w;
 				height = h;
-				renderer.setSize(width, height, false);
+				renderer.setDrawingBufferSize(width, height, still ? 1 : Math.min(2, window.devicePixelRatio));
 			}
 			if (!height || !width) return;
-			if (view?.name !== name || stillSize) view = frame(name, time);
+			if (view?.name !== name || still || view.still) view = frame(name, time, still);
 			const { center, elevation, diameter, projectedHeight } = view;
 			const aspect = width / height;
 			const distance = Math.max(projectedHeight, diameter / aspect) * 0.54;

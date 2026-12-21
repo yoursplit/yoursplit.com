@@ -6,7 +6,7 @@
 	import { exerciseName, type ExerciseName } from '#lib/exercises.ts';
 	import { getMe } from '#lib/account.remote.ts';
 	import { classic } from '#lib/character.ts';
-	import { createThumbnails } from './figure-canvas.svelte';
+	import { createThumbnails, setRoutineViewer } from './figure-canvas.svelte';
 	import Avatar from './avatar.svelte';
 	import CharacterPlayer from './character-player.svelte';
 	import RoutineDemo from './routine-demo.svelte';
@@ -18,6 +18,7 @@
 	const character = $derived(me.current ?? classic);
 	let failed = $state(false);
 	const thumbnails = $derived(createThumbnails(character, () => (failed = true)));
+	setRoutineViewer(() => thumbnails.borrow());
 
 	// A bookmark or follow refreshes the days. Keep the selection when the first day hasn't changed.
 	const first = $derived(Math.max(0, days.findIndex((d) => d.exercises.length)));
@@ -95,7 +96,7 @@
 <section bind:this={card} aria-label="The week" class="scroll-mt-20 rounded-card bg-card px-3 pt-4 pb-2 shadow-card md:px-6 md:pt-6 md:pb-4">
 	{#if !failed}
 		{#key thumbnails}
-			<canvas hidden data-accent={character.accent} {@attach thumbnails.mount}></canvas>
+			<div hidden {@attach thumbnails.mount}></div>
 		{/key}
 	{/if}
 	<div class="flex items-center justify-between gap-2 px-1">

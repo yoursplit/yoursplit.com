@@ -8,10 +8,14 @@
 	import FigureCanvas from './figure-canvas.svelte';
 	import type { ExerciseName } from '#lib/exercises.ts';
 
-	let { name, poster }: { name: ExerciseName; poster?: HTMLCanvasElement | null } = $props();
+	let { name, poster, active = true }: {
+		name: ExerciseName;
+		poster?: HTMLCanvasElement | null;
+		active?: boolean;
+	} = $props();
 	let ready = $state(false);
 	let failed = $state(false);
-	let playing = $state(false);
+	let playing = $derived((!!poster || ready) && !prefersReducedMotion.current);
 	let slow = $state(false);
 	let progress = $derived(startTime(name));
 	let angle = $derived(startAngle(name));
@@ -27,31 +31,33 @@
 		return () => cancelAnimationFrame(frame);
 	}
 
-	$effect(() => playing ? animate() : undefined);
+	$effect(() => active && ready && playing ? animate() : undefined);
 </script>
 
 {#if failed}
 	<p role="status" class="rounded-xl bg-muted p-4 text-muted-foreground">Couldn’t load the 3D demo. Check your connection and WebGL 2 support.</p>
 {:else}
 	<div data-demo-stage class="relative h-[clamp(12rem,38svh,23rem)] overflow-hidden rounded-xl bg-(--demo-stage)">
-		<FigureCanvas
-			{name}
-			time={progress}
-			bind:angle
-			onready={() => {
-				ready = true;
-				playing = !prefersReducedMotion.current;
-			}}
-			onfail={() => {
-				playing = false;
-				failed = true;
-			}}
-		/>
-		{#if !ready && poster}
+		{#if active || ready}
+			<FigureCanvas
+				{name}
+				time={progress}
+				bind:angle
+				onready={() => (ready = true)}
+				onfail={() => {
+					playing = false;
+					failed = true;
+				}}
+			/>
+		{/if}
+		{#if poster}
 			<canvas
 				width={poster.width}
 				height={poster.height}
-				class="absolute inset-0 size-full object-contain"
+				class={[
+					'pointer-events-none absolute inset-0 size-full bg-(--demo-stage) object-contain motion-safe:transition-opacity motion-safe:duration-150',
+					ready && active && 'opacity-0'
+				]}
 				aria-hidden="true"
 				{@attach (canvas) => canvas.getContext('2d')?.drawImage(poster, 0, 0)}
 			></canvas>
@@ -60,7 +66,7 @@
 		{/if}
 	</div>
 	<div class="flex min-w-0 items-center gap-2">
-		<Button size="icon" disabled={!ready} aria-label={playing ? 'Pause' : 'Play'} onclick={() => (playing = !playing)}>
+		<Button size="icon" disabled={!ready && !poster} aria-label={playing ? 'Pause' : 'Play'} onclick={() => (playing = !playing)}>
 			{#if playing}<PauseIcon />{:else}<PlayIcon />{/if}
 		</Button>
 		<input

@@ -10,6 +10,7 @@
 	let trigger = $state<HTMLButtonElement | null>(null);
 	let panel = $state<HTMLDivElement | null>(null);
 	let open = $state(false);
+	let settled = $state(false);
 	let animations: Animation[] = [];
 
 	$effect(() => {
@@ -24,8 +25,8 @@
 			return;
 		}
 
-		// Align the player's center with the tapped pose. Reveal the surrounding
-		// controls by widening the crop as the entire panel moves into place.
+		// Match the square pose inside the player to the thumbnail without
+		// stretching it. The card and controls fade in behind the moving pose.
 		const from = trigger.getBoundingClientRect();
 		const box = panel.getBoundingClientRect();
 		const stage = panel.querySelector('[data-demo-stage]')?.getBoundingClientRect() ?? box;
@@ -34,39 +35,30 @@
 		const y = stage.top - box.top + stage.height / 2;
 		const dx = from.left + from.width / 2 - box.left - x * scale;
 		const dy = from.top + from.height / 2 - box.top - y * scale;
-		const half = from.width / scale / 2;
-		const small = {
-			transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
-			clipPath: `inset(${y - half}px ${box.width - x - half}px ${box.height - y - half}px ${x - half}px round ${14 / scale}px)`
-		};
-		const large = {
-			transform: 'none',
-			clipPath: 'inset(0px 0px 0px 0px round var(--radius-card))'
-		};
-		const easing = getComputedStyle(panel).getPropertyValue('--ease-out').trim();
-		const duration = opening ? 340 : 240;
-		const fill = opening ? 'none' : 'both';
-		animations = [panel.animate(opening ? [small, large] : [large, small], {
-			duration,
-			easing: opening ? easing : 'ease-in-out',
-			fill
-		})];
-		// Keep text out of the moving crop until there's room for it.
-		for (const child of panel.querySelectorAll(':scope > :not([data-demo-stage])')) {
+		const small = `translate(${dx}px, ${dy}px) scale(${scale})`;
+		const easing = opening ? getComputedStyle(panel).getPropertyValue('--ease-sheet').trim() : 'ease-in-out';
+		const duration = opening ? 300 : 200;
+		// Keep the final frame even if a quick dismissal reverses the entrance.
+		const timing = { duration, fill: 'both' } as const;
+		animations = [panel.animate(
+			{ transform: opening ? [small, 'none'] : ['none', small] },
+			{ ...timing, easing }
+		)];
+		for (const child of panel.querySelectorAll(':scope > :not([data-body]), [data-body] > :not([data-demo-stage])')) {
 			animations.push(child.animate(
-				opening ? { opacity: [0, 0, 1, 1] } : { opacity: [1, 0, 0, 0] },
-				{ duration, fill }
+				opening ? { opacity: [0, 1, 1] } : { opacity: [1, 0, 0] },
+				timing
 			));
 		}
 	});
 </script>
 
-<Dialog.Root bind:open>
+<Dialog.Root bind:open onOpenChangeComplete={(value) => (settled = value)}>
 	<Dialog.Trigger
 		bind:ref={trigger}
 		aria-label="Show {name} demo"
 		class={[
-			'relative grid shrink-0 cursor-pointer place-items-center rounded-[14px] outline-offset-4 transition-transform focus-visible:outline-2 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95',
+			'relative grid shrink-0 cursor-pointer place-items-center rounded-[14px] outline-offset-4 transition-transform duration-150 ease-out focus-visible:outline-2 motion-safe:pointer-fine:hover:-translate-y-0.5 motion-safe:active:scale-95',
 			panel && 'opacity-0'
 		]}
 	>
@@ -81,9 +73,12 @@
 	<Dialog.Content
 		bind:ref={panel}
 		aria-describedby={undefined}
-		class="max-h-[92svh] origin-top-left overflow-y-auto p-4 data-open:animate-none data-closed:animate-none sm:max-w-md sm:p-6"
+		class="origin-top-left bg-transparent p-0 shadow-none data-open:animate-none data-closed:animate-none sm:max-w-md"
 	>
-		<Dialog.Title class="pr-8">{name}</Dialog.Title>
-		<ExercisePlayer {name} poster={trigger?.querySelector<HTMLCanvasElement>('canvas[data-ready]')} />
+		<div class="absolute inset-0 rounded-card bg-popover shadow-overlay"></div>
+		<div data-body class="relative grid max-h-[92svh] gap-4 overflow-y-auto rounded-card p-4 sm:p-6">
+			<Dialog.Title class="pr-8">{name}</Dialog.Title>
+			<ExercisePlayer {name} active={open && settled} poster={trigger?.querySelector<HTMLCanvasElement>('canvas[data-ready]')} />
+		</div>
 	</Dialog.Content>
 </Dialog.Root>
