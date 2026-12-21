@@ -85,5 +85,12 @@ export const perSet = (exercise: Exercise) =>
 export const target = (exercise: Exercise) =>
 	exercise.unit && exercise.sets === 1 ? perSet(exercise) : `${exercise.sets}×${perSet(exercise)}`;
 
+/** On the routine's second line, only bare counts and ranges need a reps label. */
+export function routineTarget(exercise: Exercise) {
+	const value = perSet(exercise);
+	const reps = /^\d+(?:\s*[–-]\s*\d+)?$/.test(value) ? ` ${plural(Number(value), 'rep')}` : '';
+	return `${exercise.sets} ${plural(exercise.sets, 'set')} · ${value}${reps}`;
+}
+
 /** Today as an index into a week that starts on Monday. Uses the clock where it runs. */
 export const todayIndex = () => (new Date().getDay() + 6) % 7;

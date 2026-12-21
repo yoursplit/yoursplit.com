@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as v from 'valibot';
 import { measuredTargets } from '../src/lib/exercises.ts';
-import { SplitSchema, emptyWeek, perSet, target, totalSets, type Exercise } from '../src/lib/split.ts';
+import { SplitSchema, emptyWeek, perSet, routineTarget, target, totalSets, type Exercise } from '../src/lib/split.ts';
 import { Workout } from '../src/lib/workout.svelte.ts';
 
 const plank: Exercise = { id: 'a', name: 'Plank', sets: 2, unit: 'sec', amount: 30 };
@@ -13,6 +13,17 @@ function split(...exercises: unknown[]) {
 	const days = emptyWeek();
 	return { name: 'Mixed', days: [{ title: 'Training', exercises }, ...days.slice(1)] };
 }
+
+test('routine rows label counts without changing custom or measured targets', () => {
+	assert.equal(routineTarget(press), '4 sets · 6-8 reps');
+	assert.equal(routineTarget({ ...press, sets: 1, reps: '1' }), '1 set · 1 rep');
+	assert.equal(routineTarget({ ...press, reps: '8–10' }), '4 sets · 8–10 reps');
+	for (const reps of ['AMRAP', '30s', '8 per side', '6 reps']) {
+		assert.equal(routineTarget({ ...press, reps }), `4 sets · ${reps}`);
+	}
+	assert.equal(routineTarget(plank), '2 sets · 30 sec');
+	assert.equal(routineTarget(run), '1 set · 2.5 km');
+});
 
 test('catalog defaults are valid per-set targets for the editor', () => {
 	for (const [name, defaults] of Object.entries(measuredTargets)) {

@@ -10,7 +10,7 @@
 	and `--bar-w`, the widest a bar gets (36px; a bar never takes more than 72% of its day).
 -->
 <script lang="ts">
-	import { WEEKDAYS, heaviest, totalSets, type Day } from '#lib/split.ts';
+	import { WEEKDAYS, dayName, heaviest, plural, totalSets, type Day } from '#lib/split.ts';
 	import { cn } from '#lib/utils.ts';
 
 	let {
@@ -18,12 +18,15 @@
 		selected = $bindable(),
 		lit = null,
 		letters = false,
+		totals = false,
 		hot = null,
 		class: className
 	}: {
 		days: Day[];
-		/** The selected day. Binding it makes the week a day switcher. */
-		selected?: number;
+		/** Bind a day to switch between days, or null for the full-week overview. */
+		selected?: number | null;
+		/** Label the bars with their set counts and three-letter weekdays. */
+		totals?: boolean;
 		/** A picture's lit day (a switcher lights its selected day). */
 		lit?: number | null;
 		/** A picture's day letters under the line (a switcher always has them). */
@@ -62,6 +65,7 @@
 	}
 
 	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		if (selected === null) return;
 		const at = selected ?? 0;
 		const next =
 			{ ArrowLeft: (at + 6) % 7, ArrowRight: (at + 1) % 7, Home: 0, End: 6 }[event.key] ?? null;
@@ -84,6 +88,9 @@
 		{#if sets === 0}
 			<i class="rest"></i>
 		{:else}
+			{#if totals}
+				<span class="mb-1 shrink-0 text-xs leading-none tabular-nums">{sets}</span>
+			{/if}
 			<span class="bar" data-cut={(switcher && i === selected && hot !== null) || undefined}>
 				{#if switcher && i === selected}
 					{#each day.exercises as exercise, k (exercise.id)}
@@ -97,7 +104,7 @@
 
 {#if switcher}
 	<div
-		role="tablist"
+		role={selected === null ? 'group' : 'tablist'}
 		aria-label="Week"
 		tabindex="-1"
 		class={cn('relative grid touch-pan-y grid-cols-7 select-none', className)}
@@ -116,26 +123,32 @@
 		onpointercancel={() => (gesture = undefined)}
 		{onkeydown}
 	>
-		<span class="line" style:top="calc(0.5rem + var(--cap, 112px))"></span>
-		<span
-			class="pointer-events-none absolute bottom-0.5 left-0 flex w-[calc(100%/7)] justify-center transition-transform duration-300 ease-spring"
-			style:transform="translateX({(selected ?? 0) * 100}%)"
-		>
-			<span class="h-0.5 w-4 rounded-full bg-foreground"></span>
-		</span>
+		<span class="line" style:top="calc({totals ? '1.5rem' : '0.5rem'} + var(--cap, 112px))"></span>
+		{#if !totals}
+			<span
+				class="pointer-events-none absolute bottom-0.5 left-0 flex w-[calc(100%/7)] justify-center transition-transform duration-300 ease-spring"
+				style:transform="translateX({(selected ?? 0) * 100}%)"
+			>
+				<span class="h-0.5 w-4 rounded-full bg-foreground"></span>
+			</span>
+		{/if}
 		{#each days as day, i (WEEKDAYS[i])}
+			{const sets = $derived(totalSets(day))}
 			<button
 				type="button"
-				role="tab"
-				aria-selected={i === selected}
-				aria-label="{WEEKDAYS[i]}, {day.title || (day.exercises.length ? 'training' : 'rest')}"
-				tabindex={i === selected ? 0 : -1}
-				class="cell @container relative flex cursor-pointer flex-col items-center gap-[13px] rounded-2xl pt-2 pb-0.5 text-xs font-medium text-faint-foreground transition-colors duration-180 ease-out hover:text-muted-foreground aria-selected:text-foreground"
+				role={selected === null ? undefined : 'tab'}
+				aria-selected={selected === null ? undefined : i === selected}
+				aria-label="{WEEKDAYS[i]}, {dayName(day)}{totals ? `, ${sets} ${plural(sets, 'set')}` : ''}"
+				tabindex={i === selected || selected === null ? 0 : -1}
+				class={[
+					'cell @container relative flex cursor-pointer flex-col items-center rounded-2xl pb-0.5 text-xs font-medium transition-colors duration-180 ease-out aria-selected:text-foreground',
+					totals ? 'pt-6 text-muted-foreground hover:text-foreground aria-selected:font-semibold' : 'gap-[13px] pt-2 text-faint-foreground hover:text-muted-foreground'
+				]}
 				data-lit={i === selected || undefined}
 				onclick={(event) => event.detail === 0 && select(i)}
 			>
 				{@render column(day, i)}
-				<span class="grid h-[27px] min-w-8 place-items-center">{WEEKDAYS[i][0]}</span>
+				<span class="grid h-[27px] place-items-center">{WEEKDAYS[i].slice(0, totals ? 3 : 1)}</span>
 			</button>
 		{/each}
 	</div>
@@ -192,6 +205,7 @@
 	   driven by one inherited number, --heat, so lighting and cooling a day both fade. */
 	.bar {
 		position: relative;
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		width: 100%;
@@ -245,6 +259,9 @@
 	/* a parent can set --lit-heat: 0 to cool the lit day while something else on the screen is lit */
 	.cell[data-lit] {
 		--heat: var(--lit-heat, 1);
+	}
+	[role='tab'][data-lit] .rest {
+		background: var(--brand);
 	}
 
 	/* Leave the active exercise lit and soften the rest of the day. */
