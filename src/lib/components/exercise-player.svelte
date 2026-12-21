@@ -8,7 +8,7 @@
 	import FigureCanvas from './figure-canvas.svelte';
 	import type { ExerciseName } from '#lib/exercises.ts';
 
-	let { name }: { name: ExerciseName } = $props();
+	let { name, poster }: { name: ExerciseName; poster?: HTMLCanvasElement | null } = $props();
 	let ready = $state(false);
 	let failed = $state(false);
 	let playing = $state(false);
@@ -33,7 +33,7 @@
 {#if failed}
 	<p role="status" class="rounded-xl bg-muted p-4 text-muted-foreground">Couldn’t load the 3D demo. Check your connection and WebGL 2 support.</p>
 {:else}
-	<div class="relative h-[clamp(12rem,38svh,23rem)] overflow-hidden rounded-xl bg-(--demo-stage)">
+	<div data-demo-stage class="relative h-[clamp(12rem,38svh,23rem)] overflow-hidden rounded-xl bg-(--demo-stage)">
 		<FigureCanvas
 			{name}
 			time={progress}
@@ -47,11 +47,19 @@
 				failed = true;
 			}}
 		/>
-		{#if !ready}
+		{#if !ready && poster}
+			<canvas
+				width={poster.width}
+				height={poster.height}
+				class="absolute inset-0 size-full object-contain"
+				aria-hidden="true"
+				{@attach (canvas) => canvas.getContext('2d')?.drawImage(poster, 0, 0)}
+			></canvas>
+		{:else if !ready}
 			<span role="status" class="absolute inset-0 grid place-items-center text-sm">Loading demo…</span>
 		{/if}
 	</div>
-	<div class="flex items-center gap-2">
+	<div class="flex min-w-0 items-center gap-2">
 		<Button size="icon" disabled={!ready} aria-label={playing ? 'Pause' : 'Play'} onclick={() => (playing = !playing)}>
 			{#if playing}<PauseIcon />{:else}<PlayIcon />{/if}
 		</Button>
