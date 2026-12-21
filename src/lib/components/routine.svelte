@@ -6,10 +6,10 @@
 	import { exerciseName, type ExerciseName } from '#lib/exercises.ts';
 	import { getMe } from '#lib/account.remote.ts';
 	import { classic } from '#lib/character.ts';
-	import { createThumbnails } from './figure-canvas.svelte';
+	import { createThumbnails, setRoutineViewer } from './figure-canvas.svelte';
 	import Avatar from './avatar.svelte';
 	import CharacterPlayer from './character-player.svelte';
-	import ExerciseDemo from './exercise-demo.svelte';
+	import RoutineDemo from './routine-demo.svelte';
 	import Week from './week.svelte';
 	import { Button } from './ui/button/index.ts';
 
@@ -18,6 +18,7 @@
 	const character = $derived(me.current ?? classic);
 	let failed = $state(false);
 	const thumbnails = $derived(createThumbnails(character, () => (failed = true)));
+	setRoutineViewer(() => thumbnails.borrow());
 
 	// A bookmark or follow refreshes the days. Keep the selection when the first day hasn't changed.
 	const first = $derived(Math.max(0, days.findIndex((d) => d.exercises.length)));
@@ -62,7 +63,7 @@
 			<canvas
 				width="112"
 				height="112"
-				class="absolute size-full opacity-0 transition-opacity data-ready:opacity-100"
+				class="absolute size-full object-contain opacity-0 transition-opacity data-ready:opacity-100"
 				{@attach thumbnails.show(name)}
 			></canvas>
 		{/if}
@@ -72,17 +73,21 @@
 {#snippet lifts(d: Day)}
 	<ul class="hairlines-1">
 		{#each d.exercises as exercise, i (exercise.id)}
+			{const name = $derived(exerciseName(exercise.name))}
 			<li
 				class="relative flex min-h-[66px] items-center gap-3 py-2 md:gap-4"
 				onpointerenter={(event) => { if (!full && event.pointerType === 'mouse') hot = i; }}
 				onpointerleave={() => (hot = null)}
 			>
-				{@render thumbnail(exerciseName(exercise.name))}
+				{#if name}
+					<RoutineDemo {name} poster={thumbnails.poster}>{@render thumbnail(name)}</RoutineDemo>
+				{:else}
+					{@render thumbnail(name)}
+				{/if}
 				<div class="min-w-0 flex-1 wrap-anywhere">
 					<p class="text-base leading-tight font-[550] tracking-[-0.025em] md:text-lg">{exercise.name}</p>
 					<p class="mt-1 text-[13px] leading-tight text-muted-foreground md:text-sm">{routineTarget(exercise)}</p>
 				</div>
-				<ExerciseDemo name={exercise.name} />
 			</li>
 		{/each}
 	</ul>
@@ -91,7 +96,7 @@
 <section bind:this={card} aria-label="The week" class="scroll-mt-20 rounded-card bg-card px-3 pt-4 pb-2 shadow-card md:px-6 md:pt-6 md:pb-4">
 	{#if !failed}
 		{#key thumbnails}
-			<canvas hidden data-accent={character.accent} {@attach thumbnails.mount}></canvas>
+			<div hidden {@attach thumbnails.mount}></div>
 		{/key}
 	{/if}
 	<div class="flex items-center justify-between gap-2 px-1">
