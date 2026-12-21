@@ -33,7 +33,7 @@
 </svelte:head>
 
 <main class="mx-auto max-w-316 px-3 pt-8 pb-24 md:px-8 md:pt-12">
-	<header class="grid justify-items-center px-3 text-center">
+	<header class="grid grid-cols-1 justify-items-center px-3 text-center wrap-anywhere">
 		<Avatar person={profile} class="size-20 md:size-24" />
 		<h1 class="mt-5 text-[40px] leading-[1.05] font-semibold tracking-[-0.05em] md:text-5xl">{profile.name}</h1>
 		<p class="mt-2 text-muted-foreground">@{profile.username}</p>

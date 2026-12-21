@@ -196,7 +196,7 @@
 				</Button>
 				<div class="flex flex-1 gap-1.5" aria-hidden="true">
 					{#each workout.exercises as exercise (exercise.id)}
-						<span class="flex gap-0.5" style:flex="{exercise.sets} 1 0">
+						<span class={workout.total > 50 ? 'flex' : 'flex gap-0.5'} style:flex="{exercise.sets} 1 0">
 							{#each { length: exercise.sets }, k}
 								<i
 									class="relative h-1 flex-1 overflow-hidden rounded-[2px] bg-foreground/14 after:absolute after:inset-0 after:origin-left after:scale-x-0 after:bg-foreground after:transition-transform after:duration-300 after:ease-out data-done:after:scale-x-100"
@@ -210,7 +210,7 @@
 			</div>
 
 			<div class="flex flex-1 flex-col items-center justify-center gap-7 self-stretch lg:contents">
-				<div class="grid justify-items-center gap-3.5 text-center lg:col-start-1">
+				<div class="grid max-w-full grid-cols-1 justify-items-center gap-3.5 text-center lg:col-start-1">
 					<div class="flex min-w-0 items-center gap-1">
 						<h1 class="grid min-w-0 text-xl leading-tight font-semibold tracking-[-0.03em] wrap-anywhere lg:text-[32px] lg:leading-[1.1] lg:tracking-[-0.045em]">
 							{#key mode === 'done' ? 'done' : lift.id}
@@ -223,7 +223,7 @@
 					</div>
 					{#if mode !== 'done'}
 						{const done = $derived(workout.doneOf(lift))}
-						<div class="flex h-6 items-center" role="group" aria-label="Sets of {lift.name}, {perSet(lift)}{lift.unit ? '' : ' reps'} each">
+						<div class="flex flex-wrap items-center justify-center gap-y-5" role="group" aria-label="Sets of {lift.name}, {perSet(lift)}{lift.unit ? '' : ' reps'} each">
 							{#each { length: lift.sets }, k}
 								<button
 									type="button"
@@ -273,17 +273,17 @@
 							<span class="font-label text-muted-foreground">{setLabel}</span>
 						{:else if upNext && mode !== 'done'}
 							<!-- what comes next: the target, and the exercise too when the next set is another lift's -->
-							<span class="grid max-w-[78%] *:col-start-1 *:row-start-1">
+							<span class="grid max-w-[82%] grid-cols-1 *:col-start-1 *:row-start-1">
 								{#key `${mode}-${upNext.id}`}
 									<span
-										class="inline-flex h-11 min-w-0 items-center gap-1.5 justify-self-center rounded-full bg-muted px-4.5 text-xl leading-none font-semibold tracking-[-0.03em]"
+										class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 justify-self-center rounded-full bg-muted px-3 py-1 text-center text-xl leading-none font-semibold tracking-[-0.03em]"
 										in:morph={{ y: 6, blur: 2, duration: 150 }}
 										out:morph={{ y: -6, blur: 2, duration: 150 }}
 									>
 										{#if upNext.id !== lift.id}
 											<span class="truncate text-muted-foreground">{upNext.name}</span>
 										{/if}
-										<span class="shrink-0 whitespace-nowrap">{upNext.unit ? '' : '× '}{perSet(upNext)}</span>
+										<span class="max-w-full shrink-0 wrap-anywhere">{upNext.unit ? '' : '× '}{perSet(upNext)}</span>
 									</span>
 								{/key}
 							</span>
@@ -292,7 +292,7 @@
 				</div>
 
 				{#if mode === 'done'}
-					<dl class="flex gap-6 sm:gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
+					<dl class="flex max-w-full flex-wrap justify-center gap-4 sm:gap-12 lg:col-start-1 lg:justify-self-center" in:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 300, delay: 150 }}>
 						{#each summary as stat, i (stat.id)}
 							<div class="grid justify-items-center gap-2">
 								<dt class="row-start-2 font-mono text-xs leading-none text-muted-foreground">{stat.label}</dt>
@@ -311,7 +311,7 @@
 						<ListChecksIcon />
 					</Button>
 				{/if}
-				<div class="grid min-w-0 flex-1 *:col-start-1 *:row-start-1">
+				<div class="grid min-w-0 flex-1 grid-cols-1 *:col-start-1 *:row-start-1">
 					{#key mode}
 						<div class="flex gap-2" in:morph={{ scale: 0.96, blur: 4, duration: 200 }} out:morph={{ scale: 0.96, blur: 4, duration: 100 }}>
 							{#if mode === 'set'}
@@ -322,8 +322,8 @@
 									{!progress.timer ? 'Start' : 'ends' in progress.timer ? 'Pause' : 'Resume'}
 								</Button>
 							{:else if mode === 'rest'}
-								<Button variant="secondary" size="xl" class="w-30 shrink-0 px-0" onclick={addRest}>+15s</Button>
-								<Button size="xl" class="flex-1" onclick={skip}>Skip</Button>
+								<Button variant="secondary" size="xl" class="w-22 shrink-0 px-0 min-[380px]:w-30" onclick={addRest}>+15s</Button>
+								<Button size="xl" class="flex-1 px-2" onclick={skip}>Skip</Button>
 							{:else}
 								<Button size="xl" class="flex-1" onclick={finish}>Finish</Button>
 							{/if}
@@ -355,13 +355,14 @@
 			<Sheet.Content
 				bind:ref={sheetContent}
 				side="bottom"
+				class="overflow-y-auto overscroll-contain"
 				showCloseButton={false}
 				onOpenAutoFocus={(event) => {
 					event.preventDefault();
 					sheetContent?.focus();
 				}}
 			>
-				<Sheet.Title class="px-0.5">{title}</Sheet.Title>
+				<Sheet.Title class="px-0.5 wrap-anywhere">{title}</Sheet.Title>
 				<WorkoutLifts {workout} onpick={() => (sheet = false)} />
 				<Button
 					variant="secondary"

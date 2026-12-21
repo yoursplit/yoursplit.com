@@ -26,7 +26,7 @@
 >
 	<Week days={split.days} lit={top} letters class="[--bar-w:44px] [--cap:88px] md:[--cap:120px] lg:col-start-2 lg:row-start-1 lg:[--bar-w:56px] lg:[--cap:232px]" />
 
-	<div class="grid justify-items-start gap-3 md:gap-3.5 lg:col-start-1 lg:row-start-1 lg:mb-7.5 lg:gap-5">
+	<div class="grid grid-cols-1 justify-items-start wrap-anywhere gap-3 md:gap-3.5 lg:col-start-1 lg:row-start-1 lg:mb-7.5 lg:gap-5">
 		<h2 class="text-2xl leading-[1.1] font-semibold tracking-[-0.045em] lg:max-w-85 lg:text-[32px]">{split.name}</h2>
 		<span class="flex w-full items-center gap-2.5 text-muted-foreground">
 			<Avatar person={split.owner} />
@@ -43,7 +43,7 @@
 
 	<!-- a preview: the link already names the split, so readers skip the lifts -->
 	<div class="pointer-events-none grid lg:col-start-3 lg:row-start-1 lg:mb-7.5" aria-hidden="true">
-		<p class="pb-1 text-xs font-label text-muted-foreground max-md:hidden">{dayName(split.days[top])}</p>
+		<p class="pb-1 wrap-anywhere text-xs font-label text-muted-foreground max-md:hidden">{dayName(split.days[top])}</p>
 		<Lifts preview exercises={split.days[top].exercises.slice(0, 4)} class="-mx-3 max-md:[&>li:nth-child(4)]:hidden" />
 	</div>
 </a>

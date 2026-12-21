@@ -43,7 +43,7 @@
 	></div>
 
 	<div class="grid w-full max-w-100 justify-items-center">
-		<div class="relative grid w-full justify-items-center rounded-card bg-card px-8 py-12 shadow-card md:px-10">
+		<div class="relative grid w-full justify-items-center rounded-card bg-card px-5 py-12 sm:px-8 shadow-card md:px-10">
 			<Logo wordmark={false} class="[&>svg]:size-11" />
 			<h1 class="mt-6 text-xl leading-tight font-semibold tracking-[-0.03em]">Log in to YourSplit</h1>
 

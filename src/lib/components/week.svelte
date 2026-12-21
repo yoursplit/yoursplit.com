@@ -4,7 +4,7 @@
 	day can be lit in the brand colour.
 
 	With `bind:selected` it is the day switcher: tabs, arrow keys, press-and-drag to scrub, and a
-	raised pill that slides under the selected day's letter. Without it, it is a picture.
+	line that slides under the selected day's letter. Without it, it is a picture.
 
 	Size it with two CSS variables on it or any parent: `--cap`, the tallest bar's height (112px),
 	and `--bar-w`, the widest a bar gets (36px; a bar never takes more than 72% of its day).
@@ -28,12 +28,12 @@
 		lit?: number | null;
 		/** A picture's day letters under the line (a switcher always has them). */
 		letters?: boolean;
-		/** A switcher's lift under the pointer: the lit bar is cut into its lifts and that one ringed. */
+		/** The exercise to highlight within the selected day's bar. */
 		hot?: number | null;
 		class?: string;
 	} = $props();
 
-	let scrubbing = false;
+	let gesture: { id: number; x: number; y: number; dragging: boolean } | undefined;
 
 	const max = $derived(Math.max(1, ...days.map(totalSets)));
 	const top = $derived(heaviest(days));
@@ -46,6 +46,17 @@
 	}
 
 	function scrub(event: PointerEvent & { currentTarget: HTMLElement }) {
+		if (gesture?.id !== event.pointerId) return;
+		if (!gesture.dragging) {
+			const x = Math.abs(event.clientX - gesture.x);
+			const y = Math.abs(event.clientY - gesture.y);
+			if (x < 10 && y < 10 && event.type !== 'pointerup') return;
+			if (y >= 10 && y >= x) {
+				gesture = undefined;
+				return;
+			}
+			gesture.dragging = true;
+		}
 		const box = event.currentTarget.getBoundingClientRect();
 		select(Math.max(0, Math.min(6, Math.floor(((event.clientX - box.left) / box.width) * 7))));
 	}
@@ -91,23 +102,26 @@
 		tabindex="-1"
 		class={cn('relative grid touch-pan-y grid-cols-7 select-none', className)}
 		onpointerdown={(event) => {
-			if (event.button !== 0) return;
-			scrubbing = true;
+			if (event.button !== 0 || !event.isPrimary) return;
+			// Touch waits for a tap or a horizontal drag. Vertical scrolling cancels the gesture.
+			gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: event.pointerType === 'mouse' };
 			event.currentTarget.setPointerCapture(event.pointerId);
-			scrub(event);
+			if (gesture.dragging) scrub(event);
 		}}
-		onpointermove={(event) => scrubbing && scrub(event)}
-		onpointerup={() => (scrubbing = false)}
-		onpointercancel={() => (scrubbing = false)}
+		onpointermove={scrub}
+		onpointerup={(event) => {
+			scrub(event);
+			gesture = undefined;
+		}}
+		onpointercancel={() => (gesture = undefined)}
 		{onkeydown}
 	>
 		<span class="line" style:top="calc(0.5rem + var(--cap, 112px))"></span>
-		<!-- the raised pill under the selected letter; the days sit above it -->
 		<span
 			class="pointer-events-none absolute bottom-0.5 left-0 flex w-[calc(100%/7)] justify-center transition-transform duration-300 ease-spring"
 			style:transform="translateX({(selected ?? 0) * 100}%)"
 		>
-			<span class="h-[27px] w-8 rounded-[14px] bg-raised shadow-raised"></span>
+			<span class="h-0.5 w-4 rounded-full bg-foreground"></span>
 		</span>
 		{#each days as day, i (WEEKDAYS[i])}
 			<button
@@ -121,7 +135,7 @@
 				onclick={(event) => event.detail === 0 && select(i)}
 			>
 				{@render column(day, i)}
-				<span class="grid h-[27px] min-w-8 place-items-center px-2.5">{WEEKDAYS[i][0]}</span>
+				<span class="grid h-[27px] min-w-8 place-items-center">{WEEKDAYS[i][0]}</span>
 			</button>
 		{/each}
 	</div>
@@ -233,24 +247,20 @@
 		--heat: var(--lit-heat, 1);
 	}
 
-	/* A switcher's lit bar, cut into its lifts while a row is hovered: 2px gaps in the card's colour
-	   (the heat shows faintly through) and the row's own piece ringed in white. */
+	/* Leave the active exercise lit and soften the rest of the day. */
 	.bar > i {
 		position: relative;
 		flex: 0 1 0;
+		transition: background-color 150ms var(--ease-out);
 	}
-	.bar[data-cut] > i + i {
-		box-shadow: inset 0 2px 0 color-mix(in oklab, var(--card) 70%, transparent);
+	.bar[data-cut] > i:not([data-hot]) {
+		background: color-mix(in oklab, var(--card) 48%, transparent);
 	}
 	.bar[data-cut] > i:first-child {
 		border-radius: calc(var(--w) * 0.28) calc(var(--w) * 0.28) 0 0;
 	}
 	.bar[data-cut] > i:last-child {
 		border-radius: 0 0 calc(var(--w) * 0.28) calc(var(--w) * 0.28);
-	}
-	.bar[data-cut] > i[data-hot] {
-		outline: 2px solid rgb(255 255 255 / 94%);
-		outline-offset: -6px;
 	}
 
 	/* Selecting a day settles its bar; switching is frequent, so no bounce. */
@@ -280,7 +290,7 @@
 		}
 	}
 
-	/* A picture's lit letter stands in the switcher's raised pill. */
+	/* A picture's lit letter stands on a raised pill. */
 	.letter {
 		isolation: isolate;
 		transition: color 180ms var(--ease-out);

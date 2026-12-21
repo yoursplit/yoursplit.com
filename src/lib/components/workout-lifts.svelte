@@ -2,7 +2,7 @@
 	The live workout's lifts as a list to jump around in: pick a lift to do it next. `lined` (the
 	desktop side card) rests rows on hairlines and shows status on the current lift only ("2/4") and
 	a small tick on a finished one; otherwise (the phone's sheet) every lift has one dot per set,
-	filled in ink once done.
+	filled in ink once done. Long sets use a count so there is still room for the name.
 -->
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -24,7 +24,7 @@
 				type="button"
 				class={[
 					'flex w-full touch-manipulation items-center gap-3.5 rounded-xl px-3.5 text-left transition-colors duration-150 ease-out hover:bg-muted active:bg-muted aria-[current=true]:bg-muted',
-					lined ? 'h-13' : 'h-12'
+					lined ? 'min-h-13' : 'min-h-12'
 				]}
 				aria-current={current || undefined}
 				onclick={() => {
@@ -34,15 +34,15 @@
 			>
 				<span
 					class={[
-						'min-w-0 flex-1 truncate font-label tracking-[-0.01em] transition-colors duration-180 ease-out',
+						'min-w-0 flex-1 py-2 wrap-anywhere font-label tracking-[-0.01em] transition-colors duration-180 ease-out',
 						done === exercise.sets && 'text-faint-foreground'
 					]}
 				>
 					{exercise.name}
 					<span class="ml-1 text-xs text-muted-foreground">{target(exercise)}</span>
 				</span>
-				{#if lined}
-					{#if current}
+				{#if lined || most > 8}
+					{#if current || (!lined && done < exercise.sets)}
 						<span class="font-mono text-xs leading-none tabular-nums">{done}/{exercise.sets}</span>
 					{:else if done === exercise.sets}
 						<CheckIcon class="size-4 stroke-[2.25]" aria-hidden="true" />

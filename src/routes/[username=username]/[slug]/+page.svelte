@@ -19,6 +19,7 @@
 	import { WEEKDAYS, dayName, nextTrainingDay, plural, trainingDays } from '#lib/split.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import CopyButton from '#lib/components/copy-button.svelte';
+	import FullWeek from '#lib/components/full-week.svelte';
 	import DayTotals from '#lib/components/day-totals.svelte';
 	import Lifts from '#lib/components/lifts.svelte';
 	import Roll from '#lib/components/roll.svelte';
@@ -107,12 +108,12 @@
 	<meta property="og:description" content={description} />
 </svelte:head>
 
-<main class="isolate mx-auto grid max-w-176 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-12 lg:pt-10 lg:pb-24">
-	<header class="grid justify-items-start gap-5 px-1 sm:px-5 md:px-0 lg:justify-items-center lg:gap-7 lg:text-center">
-		<div class="grid justify-items-start gap-4 max-sm:px-4 lg:justify-items-center lg:gap-[18px]">
+<main class="isolate mx-auto grid max-w-176 grid-cols-1 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-12 lg:pt-10 lg:pb-24">
+	<header class="grid grid-cols-1 justify-items-start gap-5 px-1 sm:px-5 md:px-0 lg:justify-items-center lg:gap-7 lg:text-center">
+		<div class="grid max-w-full grid-cols-1 justify-items-start gap-4 wrap-anywhere max-sm:px-4 lg:justify-items-center lg:gap-[18px]">
 			<a
 				href="/{split.owner.username}"
-				class="-mb-1 -ml-1.5 inline-flex h-11 items-center gap-2.5 rounded-full pr-3 pl-1.5 font-label tracking-[-0.01em] text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.97]"
+				class="-mb-1 -ml-1.5 inline-flex min-h-11 items-center gap-2.5 rounded-full pr-3 pl-1.5 font-label tracking-[-0.01em] text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.97]"
 			>
 				<Avatar person={split.owner} />
 				@{split.owner.username}
@@ -144,7 +145,7 @@
 						href="/{split.original.username}/{split.original.slug}"
 						class="text-foreground underline decoration-border underline-offset-4 transition-colors duration-150 ease-out hover:decoration-foreground"
 					>{split.original.name}</a>
-					<span class="whitespace-nowrap">by @{split.original.username}</span>
+					by @{split.original.username}
 				</p>
 			{/if}
 		</div>
@@ -213,15 +214,18 @@
 
 	<section
 		aria-label="The week"
-		class="relative rounded-card bg-card p-2 shadow-card before:absolute before:-inset-4 before:-z-10 before:rounded-[44px] before:bg-card/60 before:blur-lg md:p-3 dark:before:hidden"
+		class="relative rounded-card bg-card p-2 shadow-card before:absolute before:-inset-2 before:-z-10 before:rounded-[44px] before:bg-card/60 before:blur-lg md:p-3 md:before:-inset-4 dark:before:hidden"
 	>
-		<div class="grid gap-6 px-3 pt-4 pb-1 md:px-4 md:pt-5 md:pb-2 lg:grid-cols-[minmax(0,208px)_minmax(0,1fr)] lg:gap-x-12 lg:px-3 lg:pt-7 lg:pb-5">
-			<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-1 lg:content-end">
-				<p class="leading-[1.3] font-label tracking-[-0.01em] text-muted-foreground">{WEEKDAYS[day]}</p>
-				<div class="col-start-1 mt-1 grid lg:mt-0">
+		<div class="grid grid-cols-1 gap-5 px-3 pt-2 pb-1 md:px-4 md:pt-5 md:pb-2 lg:grid-cols-[minmax(0,208px)_minmax(0,1fr)] lg:gap-x-12 lg:px-3 lg:pt-7 lg:pb-5">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-1 lg:content-end">
+				<div class="col-span-full flex items-center justify-between gap-1">
+					<p class="leading-[1.3] font-label tracking-[-0.01em] text-muted-foreground">{WEEKDAYS[day]}</p>
+					<FullWeek days={split.days} selected={day} onselect={select} />
+				</div>
+				<div class="col-start-1 mt-1 grid content-start lg:mt-0">
 					{#key day}
 						<h2
-							class="col-start-1 row-start-1 text-[28px] leading-[1.05] font-semibold tracking-[-0.045em] lg:text-[40px] lg:tracking-[-0.05em]"
+							class="col-start-1 row-start-1 wrap-anywhere text-[28px] leading-[1.05] font-semibold tracking-[-0.045em] lg:text-[40px] lg:tracking-[-0.05em]"
 							in:fly={{ x: dir * 24, duration: ms(300) }}
 							out:fly={{ x: dir * -24, duration: ms(120) }}
 						>
@@ -239,14 +243,14 @@
 			/>
 		</div>
 
-		<div class="grid pt-1" style:min-height="calc(16px + {most} * 52px)">
+		<div class="grid grid-cols-1 pt-1" style:min-height="calc(16px + {most} * 52px)">
 			{#key day}
 				<div class="col-start-1 row-start-1" in:fly={{ x: dir * 12, duration: ms(300), delay: ms(100) }} out:fly={{ x: dir * -8, duration: ms(100) }}>
 					{#if selected.exercises.length}
 						<Lifts exercises={selected.exercises} bind:hot />
 					{:else if next !== undefined}
-						<Button variant="quiet" class="ml-0.5 gap-1.5 px-2.5" onclick={() => select(next)}>
-							<span>Next: <span class="text-foreground">{dayName(split.days[next])}</span>, {WEEKDAYS[next]}</span>
+						<Button variant="quiet" class="ml-0.5 h-auto min-h-10 max-w-full gap-1.5 px-2.5 text-left whitespace-normal" onclick={() => select(next)}>
+							<span class="wrap-anywhere">Next: <span class="text-foreground">{dayName(split.days[next])}</span>, {WEEKDAYS[next]}</span>
 							<ArrowRightIcon />
 						</Button>
 					{/if}
