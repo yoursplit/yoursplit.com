@@ -4,13 +4,13 @@
 	day can be lit in the brand colour.
 
 	With `bind:selected` it is the day switcher: tabs, arrow keys, press-and-drag to scrub, and a
-	raised pill that slides under the selected day's letter. Without it, it is a picture.
+	line that slides under the selected day's letter. Without it, it is a picture.
 
 	Size it with two CSS variables on it or any parent: `--cap`, the tallest bar's height (112px),
 	and `--bar-w`, the widest a bar gets (36px; a bar never takes more than 72% of its day).
 -->
 <script lang="ts">
-	import { WEEKDAYS, heaviest, totalSets, type Day } from '#lib/split.ts';
+	import { WEEKDAYS, dayName, heaviest, plural, totalSets, type Day } from '#lib/split.ts';
 	import { cn } from '#lib/utils.ts';
 
 	let {
@@ -18,22 +18,25 @@
 		selected = $bindable(),
 		lit = null,
 		letters = false,
+		totals = false,
 		hot = null,
 		class: className
 	}: {
 		days: Day[];
-		/** The selected day. Binding it makes the week a day switcher. */
-		selected?: number;
+		/** Bind a day to switch between days, or null for the full-week overview. */
+		selected?: number | null;
+		/** Label the bars with their set counts and three-letter weekdays. */
+		totals?: boolean;
 		/** A picture's lit day (a switcher lights its selected day). */
 		lit?: number | null;
 		/** A picture's day letters under the line (a switcher always has them). */
 		letters?: boolean;
-		/** A switcher's lift under the pointer: the lit bar is cut into its lifts and that one ringed. */
+		/** The exercise to highlight within the selected day's bar. */
 		hot?: number | null;
 		class?: string;
 	} = $props();
 
-	let scrubbing = false;
+	let gesture: { id: number; x: number; y: number; dragging: boolean } | undefined;
 
 	const max = $derived(Math.max(1, ...days.map(totalSets)));
 	const top = $derived(heaviest(days));
@@ -46,11 +49,23 @@
 	}
 
 	function scrub(event: PointerEvent & { currentTarget: HTMLElement }) {
+		if (gesture?.id !== event.pointerId) return;
+		if (!gesture.dragging) {
+			const x = Math.abs(event.clientX - gesture.x);
+			const y = Math.abs(event.clientY - gesture.y);
+			if (x < 10 && y < 10 && event.type !== 'pointerup') return;
+			if (y >= 10 && y >= x) {
+				gesture = undefined;
+				return;
+			}
+			gesture.dragging = true;
+		}
 		const box = event.currentTarget.getBoundingClientRect();
 		select(Math.max(0, Math.min(6, Math.floor(((event.clientX - box.left) / box.width) * 7))));
 	}
 
 	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		if (selected === null) return;
 		const at = selected ?? 0;
 		const next =
 			{ ArrowLeft: (at + 6) % 7, ArrowRight: (at + 1) % 7, Home: 0, End: 6 }[event.key] ?? null;
@@ -73,6 +88,9 @@
 		{#if sets === 0}
 			<i class="rest"></i>
 		{:else}
+			{#if totals}
+				<span class="mb-1 shrink-0 text-xs leading-none tabular-nums">{sets}</span>
+			{/if}
 			<span class="bar" data-cut={(switcher && i === selected && hot !== null) || undefined}>
 				{#if switcher && i === selected}
 					{#each day.exercises as exercise, k (exercise.id)}
@@ -86,42 +104,51 @@
 
 {#if switcher}
 	<div
-		role="tablist"
+		role={selected === null ? 'group' : 'tablist'}
 		aria-label="Week"
 		tabindex="-1"
 		class={cn('relative grid touch-pan-y grid-cols-7 select-none', className)}
 		onpointerdown={(event) => {
-			if (event.button !== 0) return;
-			scrubbing = true;
+			if (event.button !== 0 || !event.isPrimary) return;
+			// Touch waits for a tap or a horizontal drag. Vertical scrolling cancels the gesture.
+			gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: event.pointerType === 'mouse' };
 			event.currentTarget.setPointerCapture(event.pointerId);
-			scrub(event);
+			if (gesture.dragging) scrub(event);
 		}}
-		onpointermove={(event) => scrubbing && scrub(event)}
-		onpointerup={() => (scrubbing = false)}
-		onpointercancel={() => (scrubbing = false)}
+		onpointermove={scrub}
+		onpointerup={(event) => {
+			scrub(event);
+			gesture = undefined;
+		}}
+		onpointercancel={() => (gesture = undefined)}
 		{onkeydown}
 	>
-		<span class="line" style:top="calc(0.5rem + var(--cap, 112px))"></span>
-		<!-- the raised pill under the selected letter; the days sit above it -->
-		<span
-			class="pointer-events-none absolute bottom-0.5 left-0 flex w-[calc(100%/7)] justify-center transition-transform duration-300 ease-spring"
-			style:transform="translateX({(selected ?? 0) * 100}%)"
-		>
-			<span class="h-[27px] w-8 rounded-[14px] bg-raised shadow-raised"></span>
-		</span>
+		<span class="line" style:top="calc({totals ? '1.5rem' : '0.5rem'} + var(--cap, 112px))"></span>
+		{#if !totals}
+			<span
+				class="pointer-events-none absolute bottom-0.5 left-0 flex w-[calc(100%/7)] justify-center transition-transform duration-300 ease-spring"
+				style:transform="translateX({(selected ?? 0) * 100}%)"
+			>
+				<span class="h-0.5 w-4 rounded-full bg-foreground"></span>
+			</span>
+		{/if}
 		{#each days as day, i (WEEKDAYS[i])}
+			{const sets = $derived(totalSets(day))}
 			<button
 				type="button"
-				role="tab"
-				aria-selected={i === selected}
-				aria-label="{WEEKDAYS[i]}, {day.title || (day.exercises.length ? 'training' : 'rest')}"
-				tabindex={i === selected ? 0 : -1}
-				class="cell @container relative flex cursor-pointer flex-col items-center gap-[13px] rounded-2xl pt-2 pb-0.5 text-xs font-medium text-faint-foreground transition-colors duration-180 ease-out hover:text-muted-foreground aria-selected:text-foreground"
+				role={selected === null ? undefined : 'tab'}
+				aria-selected={selected === null ? undefined : i === selected}
+				aria-label="{WEEKDAYS[i]}, {dayName(day)}{totals ? `, ${sets} ${plural(sets, 'set')}` : ''}"
+				tabindex={i === selected || selected === null ? 0 : -1}
+				class={[
+					'cell @container relative flex cursor-pointer flex-col items-center rounded-2xl pb-0.5 text-xs font-medium transition-colors duration-180 ease-out aria-selected:text-foreground',
+					totals ? 'pt-6 text-muted-foreground hover:text-foreground aria-selected:font-semibold' : 'gap-[13px] pt-2 text-faint-foreground hover:text-muted-foreground'
+				]}
 				data-lit={i === selected || undefined}
 				onclick={(event) => event.detail === 0 && select(i)}
 			>
 				{@render column(day, i)}
-				<span class="grid h-[27px] min-w-8 place-items-center px-2.5">{WEEKDAYS[i][0]}</span>
+				<span class="grid h-[27px] place-items-center">{WEEKDAYS[i].slice(0, totals ? 3 : 1)}</span>
 			</button>
 		{/each}
 	</div>
@@ -178,6 +205,7 @@
 	   driven by one inherited number, --heat, so lighting and cooling a day both fade. */
 	.bar {
 		position: relative;
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		width: 100%;
@@ -232,25 +260,24 @@
 	.cell[data-lit] {
 		--heat: var(--lit-heat, 1);
 	}
+	[role='tab'][data-lit] .rest {
+		background: var(--brand);
+	}
 
-	/* A switcher's lit bar, cut into its lifts while a row is hovered: 2px gaps in the card's colour
-	   (the heat shows faintly through) and the row's own piece ringed in white. */
+	/* Leave the active exercise lit and soften the rest of the day. */
 	.bar > i {
 		position: relative;
 		flex: 0 1 0;
+		transition: background-color 150ms var(--ease-out);
 	}
-	.bar[data-cut] > i + i {
-		box-shadow: inset 0 2px 0 color-mix(in oklab, var(--card) 70%, transparent);
+	.bar[data-cut] > i:not([data-hot]) {
+		background: color-mix(in oklab, var(--card) 48%, transparent);
 	}
 	.bar[data-cut] > i:first-child {
 		border-radius: calc(var(--w) * 0.28) calc(var(--w) * 0.28) 0 0;
 	}
 	.bar[data-cut] > i:last-child {
 		border-radius: 0 0 calc(var(--w) * 0.28) calc(var(--w) * 0.28);
-	}
-	.bar[data-cut] > i[data-hot] {
-		outline: 2px solid rgb(255 255 255 / 94%);
-		outline-offset: -6px;
 	}
 
 	/* Selecting a day settles its bar; switching is frequent, so no bounce. */
@@ -280,7 +307,7 @@
 		}
 	}
 
-	/* A picture's lit letter stands in the switcher's raised pill. */
+	/* A picture's lit letter stands on a raised pill. */
 	.letter {
 		isolation: isolate;
 		transition: color 180ms var(--ease-out);

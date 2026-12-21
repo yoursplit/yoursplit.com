@@ -17,7 +17,7 @@
 
 <dl
 	class={[
-		'col-start-2 row-span-2 row-start-1 flex gap-5 self-end transition-opacity duration-180 ease-out lg:col-start-1 lg:row-span-1 lg:row-start-auto lg:mt-5 lg:mb-8 lg:gap-6',
+		'col-start-2 row-start-2 flex gap-4 self-start transition-opacity duration-180 ease-out lg:col-start-1 lg:row-start-auto lg:mt-5 lg:mb-8 lg:gap-6',
 		rest && 'opacity-0'
 	]}
 	aria-hidden={rest || undefined}

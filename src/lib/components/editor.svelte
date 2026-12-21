@@ -20,6 +20,7 @@
 	import { deleteSplit, saveSplit } from '#lib/splits.remote.ts';
 	import { exerciseName, measuredTargets } from '#lib/exercises.ts';
 	import { SplitSchema, WEEKDAYS, emptyWeek, target, type Day } from '#lib/split.ts';
+	import FullWeek from '#lib/components/full-week.svelte';
 	import DayTotals from '#lib/components/day-totals.svelte';
 	import LiftPicker from '#lib/components/lift-picker.svelte';
 	import ExerciseDemo from '#lib/components/exercise-demo.svelte';
@@ -257,9 +258,9 @@
 	}
 </script>
 
-<main class="isolate mx-auto grid max-w-176 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-14 lg:pt-10 lg:pb-24">
-	<header class="grid justify-items-start gap-5 px-5 md:px-0 lg:justify-items-center lg:gap-6">
-		<div class="grid w-full justify-items-start lg:justify-items-center">
+<main class="isolate mx-auto grid max-w-176 grid-cols-1 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-14 lg:pt-10 lg:pb-24">
+	<header class="grid grid-cols-1 justify-items-start gap-5 px-5 md:px-0 lg:justify-items-center lg:gap-6">
+		<div class="grid w-full grid-cols-1 justify-items-start lg:justify-items-center">
 			<label for="split-name" class="sr-only">Split name</label>
 			<!-- an empty name is the only problem it can have: the placeholder says so, so nothing moves -->
 			<textarea
@@ -286,13 +287,13 @@
 		</div>
 
 		<div class="flex w-full gap-2 md:w-auto">
-			<Button size="lg" class="min-w-28 max-md:flex-1" onclick={save} disabled={saving} aria-busy={saving}>
+			<Button size="lg" class="max-md:flex-1 sm:min-w-28" onclick={save} disabled={saving} aria-busy={saving}>
 				<span class={[saving && 'invisible']}>Save</span>
 				{#if saving}<Loader2Icon class="absolute animate-spin" />{/if}
 			</Button>
 			<Button href={back} variant="secondary" size="lg">Cancel</Button>
 			{#if split && !fork}
-				<Button variant="secondary" size="lg" class="w-13 px-0" onclick={() => (confirming = true)}>
+				<Button variant="secondary" size="lg" class="w-12 px-0" onclick={() => (confirming = true)}>
 					<Trash2Icon />
 					<span class="sr-only">Delete split</span>
 				</Button>
@@ -302,12 +303,15 @@
 
 	<section
 		aria-label="The week"
-		class="relative rounded-card bg-card p-2 shadow-card before:absolute before:-inset-4 before:-z-10 before:rounded-[44px] before:bg-card/60 before:blur-lg md:p-3 dark:before:hidden"
+		class="relative rounded-card bg-card p-2 shadow-card before:absolute before:-inset-2 before:-z-10 before:rounded-[44px] before:bg-card/60 before:blur-lg md:p-3 md:before:-inset-4 dark:before:hidden"
 	>
-		<div class="grid gap-6 px-3 pt-4 pb-1 md:px-4 md:pt-5 md:pb-2 lg:grid-cols-[minmax(0,208px)_minmax(0,1fr)] lg:gap-x-12 lg:px-3 lg:pt-7 lg:pb-5">
-			<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-1 lg:content-end">
-				<label for="day-title-{day}" class="font-label tracking-[-0.01em] text-muted-foreground">{WEEKDAYS[day]}</label>
-				<div class="col-start-1 mt-1 grid justify-items-start lg:mt-0">
+		<div class="grid grid-cols-1 gap-5 px-3 pt-2 pb-1 md:px-4 md:pt-5 md:pb-2 lg:grid-cols-[minmax(0,208px)_minmax(0,1fr)] lg:gap-x-12 lg:px-3 lg:pt-7 lg:pb-5">
+			<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-1 lg:content-end">
+				<div class="col-span-full flex items-center justify-between gap-1">
+					<label for="day-title-{day}" class="font-label tracking-[-0.01em] text-muted-foreground">{WEEKDAYS[day]}</label>
+					<FullWeek days={draft.days} selected={day} onselect={select} />
+				</div>
+				<div class="col-start-1 mt-1 grid grid-cols-1 content-start justify-items-start lg:mt-0">
 					{#key day}
 						<textarea
 							id="day-title-{day}"
@@ -319,7 +323,7 @@
 							autocapitalize="words"
 							enterkeyhint="next"
 							spellcheck="false"
-							class="col-start-1 row-start-1 -mx-3 -my-1 block max-w-[calc(100%+1.5rem)] min-w-[4ch] resize-none overflow-hidden rounded-xl bg-transparent px-3 pt-1 pb-1.5 text-[28px] leading-[1.05] font-semibold tracking-[-0.045em] transition-colors duration-150 ease-out field-sizing-content placeholder:text-faint-foreground focus-visible:bg-muted focus-visible:outline-none lg:text-[40px] lg:tracking-[-0.05em]"
+							class="col-start-1 row-start-1 -mx-3 -my-1 block max-w-[calc(100%+1.5rem)] min-w-0 resize-none overflow-hidden rounded-xl bg-transparent px-3 pt-1 pb-1.5 text-[28px] leading-[1.05] font-semibold tracking-[-0.045em] transition-colors duration-150 ease-out field-sizing-content placeholder:text-faint-foreground focus-visible:bg-muted focus-visible:outline-none lg:text-[40px] lg:tracking-[-0.05em]"
 							in:fly={{ x: dir * 24, duration: ms(300) }}
 							out:fly={{ x: dir * -24, duration: ms(120) }}
 							onkeydown={(event) => {
@@ -341,7 +345,7 @@
 			/>
 		</div>
 
-		<div class="grid pt-1">
+		<div class="grid grid-cols-1 pt-1">
 			{#key day}
 				<div class="col-start-1 row-start-1" in:fly={{ x: dir * 12, duration: ms(300), delay: ms(100) }} out:fly={{ x: dir * -8, duration: ms(100) }}>
 					{#if lifts.length}
@@ -373,7 +377,7 @@
 											aria-expanded={open === lift.id}
 											aria-label="Target, {target(lift)}"
 											class={[
-												'-mx-2 shrink-0 cursor-pointer rounded-md px-2 py-1.5 font-mono text-xs tabular-nums transition-[translate,color] duration-180 ease-out hover:text-foreground',
+												'-mx-2 max-w-[50%] shrink-0 wrap-anywhere cursor-pointer rounded-md px-2 py-1.5 font-mono text-xs tabular-nums transition-[translate,color] duration-180 ease-out hover:text-foreground',
 												open === lift.id ? 'text-foreground' : 'text-muted-foreground',
 												!shown && 'translate-x-9 group-focus-within:translate-x-0 group-hover:translate-x-0'
 											]}
@@ -420,7 +424,7 @@
 								</li>
 							{/each}
 						</ul>
-						<div class="flex items-center justify-between gap-2 pt-3">
+						<div class="flex flex-wrap items-center justify-between gap-2 pt-3">
 							<Button variant="quiet" onclick={clear}>Clear day</Button>
 							{#if lifts.length < 20}
 								<Button variant="ghost" onclick={add}><PlusIcon />Add exercise</Button>

@@ -32,10 +32,10 @@
 >
 	<Week
 		days={split.days}
-		class="col-start-2 row-start-1 w-35 [--bar-w:14px] [--cap:48px] md:col-start-1 md:w-auto md:[--bar-w:36px] md:[--cap:112px]"
+		class="col-start-2 row-start-1 w-26 min-[380px]:w-35 [--bar-w:14px] [--cap:48px] md:col-start-1 md:w-auto md:[--bar-w:36px] md:[--cap:112px]"
 	/>
 	<span class="col-start-1 row-start-1 flex min-w-0 flex-col gap-1.5 md:row-start-2 md:gap-2.5">
-		<span class="line-clamp-2 text-sm leading-[1.3] font-semibold tracking-[-0.015em] md:min-h-[2lh] xl:line-clamp-1 xl:min-h-0">
+		<span class="line-clamp-2 wrap-anywhere text-sm leading-[1.3] font-semibold tracking-[-0.015em] md:min-h-[2lh] xl:line-clamp-1 xl:min-h-0">
 			{#if inUse}
 				<CheckIcon class="mr-1 inline size-4" aria-hidden="true" /><span class="sr-only">In use, </span>
 			{/if}

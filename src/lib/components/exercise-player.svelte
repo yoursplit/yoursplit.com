@@ -4,7 +4,7 @@
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import Rotate3dIcon from '@lucide/svelte/icons/rotate-3d';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { cycleMs, details } from '#lib/demo/details.ts';
+	import { cycleMs, details, startAngle, startTime } from '#lib/demo/details.ts';
 	import FigureCanvas from './figure-canvas.svelte';
 	import type { ExerciseName } from '#lib/exercises.ts';
 
@@ -13,24 +13,9 @@
 	let failed = $state(false);
 	let playing = $state(false);
 	let slow = $state(false);
-	// Start on a readable pose even when the viewer has reduced motion enabled.
-	let progress = $derived.by(() => {
-		if (/Running|Jogging|Sprinting|Treadmill Run|Walking$|Skater Jump|Jump Rope/.test(name)) return 0.38;
-		if (name === 'Jumping Jacks') return 0.46;
-		if (/Burpee|Bird Dog|High Knees|Butt Kicks|Cycling/.test(name)) return 0.25;
-		return 0.16;
-	});
+	let progress = $derived(startTime(name));
+	let angle = $derived(startAngle(name));
 	const duration = $derived((cycleMs[name] ?? 4000) * (slow ? 2 : 1));
-	let angle = $derived.by(() => {
-		if (/Jumping Jacks|Skater Jump|Cable Lateral Raise|Hip Adduction|Hip Abduction|Lateral Lunge|Upright Row|Arnold Press/.test(name)) return -0.29;
-		if (/Run|Walking$|Jogging|Sprinting|Cycling|Incline Walk|Rowing Machine|Bird Dog|Burpee|Leg Raise|Back Extension|Kickback/.test(name)) return -1.21;
-		if (/Dead Hang|Jump Rope|Russian Twist|Sumo Squat/.test(name)) return -0.52;
-		if (name === 'Side Plank') return 1.28;
-		if (name === 'Dumbbell Row') return 1.1;
-		if (name.includes('Bench Press') || name.startsWith('Incline') || name === 'Skull Crusher') return -1.08;
-		if (/Fly|Raise|Curl|Pull-up|Press|Shrug|Carry|Squat/.test(name)) return -0.66;
-		return -0.99;
-	});
 
 	function animate() {
 		let last = performance.now();

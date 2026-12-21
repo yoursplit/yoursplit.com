@@ -1,28 +1,20 @@
-<!--
-	A split's public page, the one a shared link opens: who made it, its name and the actions, then
-	the week card: the selected day named large with its totals beside the week, and its lifts.
--->
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import GitForkIcon from '@lucide/svelte/icons/git-fork';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import UsersIcon from '@lucide/svelte/icons/users';
 	import { getMe } from '#lib/account.remote.ts';
 	import { followSplit, getSplit, setBookmark } from '#lib/splits.remote.ts';
-	import { WEEKDAYS, dayName, nextTrainingDay, plural, trainingDays } from '#lib/split.ts';
+	import { dayName, plural, trainingDays } from '#lib/split.ts';
 	import Avatar from '#lib/components/avatar.svelte';
 	import CopyButton from '#lib/components/copy-button.svelte';
-	import DayTotals from '#lib/components/day-totals.svelte';
-	import Lifts from '#lib/components/lifts.svelte';
+	import Routine from '#lib/components/routine.svelte';
 	import Roll from '#lib/components/roll.svelte';
-	import Week from '#lib/components/week.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 
@@ -31,17 +23,7 @@
 	const query = $derived(getSplit({ username: params.username, slug: params.slug }));
 	const split = $derived(await query);
 	const me = $derived(await getMe());
-	// Opens on the first training day, so the page is the same for everyone a link is sent to.
-	const first = $derived(Math.max(0, split.days.findIndex((d) => d.exercises.length > 0)));
-	let day = $derived(first);
-	let dir = $state(1);
-	let hot = $state<number | null>(null);
-
-	const selected = $derived(split.days[day]);
 	const count = $derived(trainingDays(split.days));
-	// the card keeps the height of its longest day, so nothing under it moves while you switch
-	const most = $derived(Math.max(1, ...split.days.map((d) => d.exercises.length)));
-	const next = $derived(nextTrainingDay(split.days, day));
 
 	const url = $derived(`${page.url.origin}/${split.owner.username}/${split.slug}`);
 	const login = $derived(`/login?next=${encodeURIComponent(page.url.pathname)}`);
@@ -53,12 +35,6 @@
 	);
 
 	const ms = (n: number) => (prefersReducedMotion.current ? 0 : n);
-
-	function select(i: number) {
-		dir = i > day ? 1 : -1;
-		day = i;
-		hot = null;
-	}
 
 	// "Use this split" leaves the page as you press it, so keyboard focus moves on to Today
 	let focusToday = false;
@@ -107,44 +83,43 @@
 	<meta property="og:description" content={description} />
 </svelte:head>
 
-<main class="isolate mx-auto grid max-w-176 gap-6 px-3 pt-2 pb-10 md:gap-8 md:px-8 md:pt-6 md:pb-16 lg:max-w-256 lg:gap-12 lg:pt-10 lg:pb-24">
-	<header class="grid justify-items-start gap-5 px-1 sm:px-5 md:px-0 lg:justify-items-center lg:gap-7 lg:text-center">
-		<div class="grid justify-items-start gap-4 max-sm:px-4 lg:justify-items-center lg:gap-[18px]">
-			<a
-				href="/{split.owner.username}"
-				class="-mb-1 -ml-1.5 inline-flex h-11 items-center gap-2.5 rounded-full pr-3 pl-1.5 font-label tracking-[-0.01em] text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground motion-safe:active:scale-[0.97]"
-			>
-				<Avatar person={split.owner} />
-				@{split.owner.username}
-			</a>
-			<h1 class="max-w-[12em] text-[clamp(36px,4vw,56px)] leading-none font-semibold tracking-display">{split.name}</h1>
-			<p class="-mt-1 flex items-center gap-2 font-label tracking-[-0.01em] text-muted-foreground">
-				{count ? `${count} ${plural(count, 'day')}` : 'No training days'}
+<main class="mx-auto grid max-w-3xl grid-cols-1 gap-5 px-3 pt-1 pb-10 md:gap-7 md:px-8 md:pt-8 md:pb-16">
+	<header class="grid grid-cols-1 gap-4 px-1 md:gap-5">
+		<div class="grid grid-cols-1 gap-2 px-1 wrap-anywhere">
+			<h1 class="text-[32px] leading-[1.05] font-semibold tracking-display md:text-[44px]">{split.name}</h1>
+			<div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+				<a
+					href="/{split.owner.username}"
+					class="-ml-1.5 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-1.5 font-label hover:bg-muted hover:text-foreground"
+				>
+					<Avatar person={split.owner} class="size-7" />
+					@{split.owner.username}
+				</a>
+				<span aria-hidden="true">·</span>
+				<span>{count ? `${count} ${plural(count, 'day')}` : 'No training days'}</span>
 				{#if split.followers > 0}
 					<span aria-hidden="true">·</span>
-					<span class="inline-flex items-center gap-1.5">
-						<UsersIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
+					<span class="inline-flex items-center gap-1">
 						<Roll value={split.followers} />
-						<span class="sr-only">using it</span>
+						{plural(split.followers, 'follower')}
 					</span>
 				{/if}
 				{#if split.forks > 0}
 					<span aria-hidden="true">·</span>
-					<span class="inline-flex items-center gap-1.5" title="Forks">
-						<GitForkIcon class="size-4 stroke-[1.75]" aria-hidden="true" />
+					<span class="inline-flex items-center gap-1">
 						<Roll value={split.forks} />
-						<span class="sr-only">{plural(split.forks, 'fork')}</span>
+						{plural(split.forks, 'fork')}
 					</span>
 				{/if}
-			</p>
+			</div>
 			{#if split.original}
-				<p class="-mt-1 text-sm text-muted-foreground">
+				<p class="text-sm text-muted-foreground">
 					Forked from
 					<a
 						href="/{split.original.username}/{split.original.slug}"
 						class="text-foreground underline decoration-border underline-offset-4 transition-colors duration-150 ease-out hover:decoration-foreground"
 					>{split.original.name}</a>
-					<span class="whitespace-nowrap">by @{split.original.username}</span>
+					by @{split.original.username}
 				</p>
 			{/if}
 		</div>
@@ -211,47 +186,7 @@
 		</div>
 	</header>
 
-	<section
-		aria-label="The week"
-		class="relative rounded-card bg-card p-2 shadow-card before:absolute before:-inset-4 before:-z-10 before:rounded-[44px] before:bg-card/60 before:blur-lg md:p-3 dark:before:hidden"
-	>
-		<div class="grid gap-6 px-3 pt-4 pb-1 md:px-4 md:pt-5 md:pb-2 lg:grid-cols-[minmax(0,208px)_minmax(0,1fr)] lg:gap-x-12 lg:px-3 lg:pt-7 lg:pb-5">
-			<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-1 lg:content-end">
-				<p class="leading-[1.3] font-label tracking-[-0.01em] text-muted-foreground">{WEEKDAYS[day]}</p>
-				<div class="col-start-1 mt-1 grid lg:mt-0">
-					{#key day}
-						<h2
-							class="col-start-1 row-start-1 text-[28px] leading-[1.05] font-semibold tracking-[-0.045em] lg:text-[40px] lg:tracking-[-0.05em]"
-							in:fly={{ x: dir * 24, duration: ms(300) }}
-							out:fly={{ x: dir * -24, duration: ms(120) }}
-						>
-							{dayName(selected)}
-						</h2>
-					{/key}
-				</div>
-				<DayTotals day={selected} />
-			</div>
-			<Week
-				days={split.days}
-				bind:selected={() => day, select}
-				{hot}
-				class="[--bar-w:48px] [--cap:132px] md:[--cap:144px] lg:[--bar-w:60px] lg:[--cap:180px]"
-			/>
-		</div>
-
-		<div class="grid pt-1" style:min-height="calc(16px + {most} * 52px)">
-			{#key day}
-				<div class="col-start-1 row-start-1" in:fly={{ x: dir * 12, duration: ms(300), delay: ms(100) }} out:fly={{ x: dir * -8, duration: ms(100) }}>
-					{#if selected.exercises.length}
-						<Lifts exercises={selected.exercises} bind:hot />
-					{:else if next !== undefined}
-						<Button variant="quiet" class="ml-0.5 gap-1.5 px-2.5" onclick={() => select(next)}>
-							<span>Next: <span class="text-foreground">{dayName(split.days[next])}</span>, {WEEKDAYS[next]}</span>
-							<ArrowRightIcon />
-						</Button>
-					{/if}
-				</div>
-			{/key}
-		</div>
-	</section>
+	{#key split.id}
+		<Routine days={split.days} />
+	{/key}
 </main>

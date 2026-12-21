@@ -115,7 +115,7 @@
 			></span>
 			{#each FILTERS as n (n ?? 'all')}
 				<label
-					class="relative grid cursor-pointer touch-manipulation place-items-center rounded-full px-4 text-sm font-label tracking-[-0.01em] whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out select-none hover:text-foreground has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring md:px-3.5"
+					class="relative grid cursor-pointer touch-manipulation place-items-center rounded-full px-1 text-sm font-label tracking-[-0.01em] whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-out select-none hover:text-foreground has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring md:px-3.5"
 				>
 					<input
 						type="radio"

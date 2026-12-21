@@ -51,11 +51,11 @@
 {#snippet head(title: string, centred = false)}
 	<header
 		class={[
-			'grid justify-items-center gap-1.5 px-5 text-center md:gap-2.5 md:px-0',
+			'grid grid-cols-1 justify-items-center gap-1.5 px-5 text-center md:gap-2.5 md:px-0',
 			!centred && 'lg:col-start-2 lg:row-start-1 lg:justify-items-start lg:self-start lg:px-4 lg:text-left'
 		]}
 	>
-		<h1 class="text-5xl leading-none font-semibold tracking-display">{title}</h1>
+		<h1 class="wrap-anywhere text-5xl leading-none font-semibold tracking-display">{title}</h1>
 		{#if split}
 			<p class="max-w-full truncate font-label tracking-[-0.01em] text-muted-foreground">
 				{WEEKDAYS[index]} ·

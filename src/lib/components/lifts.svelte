@@ -36,14 +36,14 @@
 	{#each exercises as exercise, i (exercise.id)}
 		<li
 			class={[
-				'relative flex items-center gap-4 rounded-lg transition-colors duration-150 ease-out hover:bg-muted',
-				large ? 'h-12 px-5 md:px-4 lg:h-14' : 'min-h-13 px-3',
+				'relative flex items-center gap-2 rounded-lg md:gap-4 transition-colors duration-150 ease-out hover:bg-muted',
+				large ? 'min-h-12 px-5 md:px-4 lg:min-h-14' : 'min-h-13 px-3',
 				i === current && 'bg-muted'
 			]}
 			data-current={i === current || undefined}
 			onpointerenter={(event) => event.pointerType === 'mouse' && (hot = i)}
 		>
-			<span class={['min-w-0 flex-1 truncate font-label tracking-[-0.01em]', large && 'lg:text-xl lg:tracking-[-0.02em]']}>
+			<span class={['min-w-0 flex-1 font-label tracking-[-0.01em]', preview ? 'truncate' : 'py-1.5 wrap-anywhere', large && 'lg:text-xl lg:tracking-[-0.02em]']}>
 				{exercise.name}
 			</span>
 			{#if !preview}

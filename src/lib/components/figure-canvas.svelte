@@ -1,9 +1,114 @@
-<script lang="ts">
-	import { getMe } from '#lib/account.remote.ts';
-	import { classic, type Character } from '#lib/character.ts';
+<script module lang="ts">
+	import { startAngle, startTime } from '#lib/demo/details.ts';
+	import type { Character } from '#lib/character.ts';
 	import type { Pose } from '#lib/demo/pose.ts';
 	import type { createViewer } from '#lib/demo/render.ts';
 	import type { ExerciseName } from '#lib/exercises.ts';
+
+	type Thumbnail = ExerciseName | 'rest';
+
+	/** One WebGL canvas per routine. Each visible row gets a static copy of its pose. */
+	export function createThumbnails(character: Character, onfail: () => void) {
+		const targets = new Map<HTMLCanvasElement, Thumbnail>();
+		const pending = new Set<HTMLCanvasElement>();
+		const cache = new Map<Thumbnail, HTMLCanvasElement>();
+		let observer: IntersectionObserver | undefined;
+
+		function mount(source: HTMLCanvasElement) {
+			let viewer: ReturnType<typeof createViewer> | undefined;
+			let frame = 0;
+			let closed = false;
+
+			function stop() {
+				closed = true;
+				cancelAnimationFrame(frame);
+				observer?.disconnect();
+				observer = undefined;
+			}
+
+			function fail() {
+				if (closed) return;
+				stop();
+				onfail();
+			}
+
+			// Load Three only when a catalog exercise or rest pose comes into view.
+			async function draw() {
+				if (closed || !pending.size) {
+					frame = 0;
+					return;
+				}
+				if (!viewer) {
+					try {
+						const { createViewer } = await import('#lib/demo/render.ts');
+						if (closed) return;
+						viewer = createViewer(source, character, 112);
+					} catch {
+						fail();
+						return;
+					}
+				}
+				frame = 0;
+				for (const canvas of pending) {
+					pending.delete(canvas);
+					const name = targets.get(canvas);
+					if (!name) continue;
+					let still = cache.get(name);
+					if (!still) {
+						viewer.draw(name, startTime(name), startAngle(name));
+						still = document.createElement('canvas');
+						still.width = still.height = source.width;
+						still.getContext('2d')!.drawImage(source, 0, 0);
+						cache.set(name, still);
+					}
+					canvas.getContext('2d')!.drawImage(still, 0, 0);
+					canvas.dataset.ready = '';
+					observer?.unobserve(canvas);
+					if (pending.size) frame = requestAnimationFrame(draw);
+					break;
+				}
+			}
+
+			source.addEventListener('webglcontextlost', fail);
+			observer = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					const canvas = entry.target as HTMLCanvasElement;
+					if (entry.isIntersecting) pending.add(canvas);
+					else pending.delete(canvas);
+				}
+				if (!frame && pending.size) frame = requestAnimationFrame(draw);
+			}, { rootMargin: '160px' });
+			for (const canvas of targets.keys()) observer.observe(canvas);
+			return () => {
+				stop();
+				source.removeEventListener('webglcontextlost', fail);
+				viewer?.dispose();
+			};
+		}
+
+		function show(name: Thumbnail) {
+			return (canvas: HTMLCanvasElement) => {
+				targets.set(canvas, name);
+				observer?.observe(canvas);
+				return () => {
+					observer?.unobserve(canvas);
+					targets.delete(canvas);
+					pending.delete(canvas);
+					if (canvas.hasAttribute('data-ready')) {
+						canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+					}
+					delete canvas.dataset.ready;
+				};
+			};
+		}
+
+		return { mount, show };
+	}
+</script>
+
+<script lang="ts">
+	import { getMe } from '#lib/account.remote.ts';
+	import { classic } from '#lib/character.ts';
 
 	let {
 		name, time, angle = $bindable(), preview, onready, onfail
@@ -26,10 +131,10 @@
 		let closed = false;
 		const lost = () => onfail();
 		canvas.addEventListener('webglcontextlost', lost);
-		const resize = new ResizeObserver(() => viewer?.draw(time, angle));
+		const resize = new ResizeObserver(() => viewer?.draw(name, time, angle));
 		import('#lib/demo/render.ts').then(({ createViewer }) => {
 			if (closed) return;
-			viewer = createViewer(canvas, name, character);
+			viewer = createViewer(canvas, character);
 			resize.observe(canvas);
 			onready();
 		}).catch(() => {
@@ -46,7 +151,7 @@
 
 	$effect(() => {
 		viewer?.dress(character);
-		viewer?.draw(time, angle);
+		viewer?.draw(name, time, angle);
 	});
 </script>
 

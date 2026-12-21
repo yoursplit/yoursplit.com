@@ -1,5 +1,25 @@
 import type { ExerciseName } from '../exercises.ts';
 
+// Start on a readable pose even when the viewer has reduced motion enabled.
+export function startTime(name: ExerciseName | 'rest'): number {
+	if (/Running|Jogging|Sprinting|Treadmill Run|Walking$|Skater Jump|Jump Rope/.test(name)) return 0.38;
+	if (name === 'Jumping Jacks') return 0.46;
+	if (/Burpee|Bird Dog|High Knees|Butt Kicks|Cycling/.test(name)) return 0.25;
+	return 0.16;
+}
+
+export function startAngle(name: ExerciseName | 'rest'): number {
+	if (name === 'rest') return -0.82;
+	if (/Jumping Jacks|Skater Jump|Cable Lateral Raise|Hip Adduction|Hip Abduction|Lateral Lunge|Upright Row|Arnold Press/.test(name)) return -0.29;
+	if (/Run|Walking$|Jogging|Sprinting|Cycling|Incline Walk|Rowing Machine|Bird Dog|Burpee|Leg Raise|Back Extension|Kickback/.test(name)) return -1.21;
+	if (/Dead Hang|Jump Rope|Russian Twist|Sumo Squat/.test(name)) return -0.52;
+	if (name === 'Side Plank') return 1.28;
+	if (name === 'Dumbbell Row') return 1.1;
+	if (name.includes('Bench Press') || name.startsWith('Incline') || name === 'Skull Crusher') return -1.08;
+	if (/Fly|Raise|Curl|Pull-up|Press|Shrug|Carry|Squat/.test(name)) return -0.66;
+	return -0.99;
+}
+
 // Milliseconds for a complete loop, including both steps for alternating exercises.
 export const cycleMs: Partial<Record<ExerciseName, number>> = {
 	Walking: 1280,
