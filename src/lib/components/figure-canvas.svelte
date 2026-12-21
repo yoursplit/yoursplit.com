@@ -16,9 +16,21 @@
 	export function createThumbnails(character: Character, onfail: () => void) {
 		const targets = new Map<HTMLCanvasElement, Thumbnail>();
 		const pending = new Set<HTMLCanvasElement>();
+		const nearby = new Map<HTMLCanvasElement, Thumbnail>();
 		const cache = new Map<Thumbnail, HTMLCanvasElement>();
 		let observer: IntersectionObserver | undefined;
 		let borrow: (() => Loan | undefined) | undefined;
+
+		// Keep nearby poses and a small working set for repeated exercises.
+		// A long week can contain up to 140 rows.
+		function trim() {
+			if (cache.size <= 10) return;
+			const keep = new Set(nearby.values());
+			for (const name of cache.keys()) {
+				if (!keep.has(name)) cache.delete(name);
+				if (cache.size <= 10) break;
+			}
+		}
 
 		function mount(host: HTMLElement) {
 			const source = document.createElement('canvas');
@@ -66,15 +78,21 @@
 					if (!name) continue;
 					let still = cache.get(name);
 					if (!still) {
-						viewer.draw(name, startTime(name), startAngle(name), 112);
+						// Match the 25rem desktop stage and the player's 2x density cap.
+						const size = name === 'rest' ? 112 : Math.ceil(400 * Math.min(2, window.devicePixelRatio));
+						viewer.draw(name, startTime(name), startAngle(name), size);
 						still = document.createElement('canvas');
-						still.width = still.height = source.width;
+						still.width = source.width;
+						still.height = source.height;
 						still.getContext('2d')!.drawImage(source, 0, 0);
 						cache.set(name, still);
+						trim();
 					}
-					canvas.getContext('2d')!.drawImage(still, 0, 0);
+					const scale = 112 / Math.max(still.width, still.height);
+					canvas.width = Math.round(still.width * scale);
+					canvas.height = Math.round(still.height * scale);
+					canvas.getContext('2d')!.drawImage(still, 0, 0, canvas.width, canvas.height);
 					canvas.dataset.ready = '';
-					observer?.unobserve(canvas);
 					if (pending.size) frame = requestAnimationFrame(draw);
 					break;
 				}
@@ -103,9 +121,16 @@
 			observer = new IntersectionObserver((entries) => {
 				for (const entry of entries) {
 					const canvas = entry.target as HTMLCanvasElement;
-					if (entry.isIntersecting) pending.add(canvas);
-					else pending.delete(canvas);
+					const name = targets.get(canvas);
+					if (entry.isIntersecting && name) {
+						nearby.set(canvas, name);
+						if (!canvas.hasAttribute('data-ready') || !cache.has(name)) pending.add(canvas);
+					} else {
+						nearby.delete(canvas);
+						pending.delete(canvas);
+					}
 				}
+				trim();
 				if (!frame && pending.size) frame = requestAnimationFrame(draw);
 			}, { rootMargin: '160px' });
 			for (const canvas of targets.keys()) observer.observe(canvas);
@@ -126,6 +151,8 @@
 					observer?.unobserve(canvas);
 					targets.delete(canvas);
 					pending.delete(canvas);
+					nearby.delete(canvas);
+					trim();
 					if (canvas.hasAttribute('data-ready')) {
 						canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
 					}
@@ -134,7 +161,7 @@
 			};
 		}
 
-		return { mount, show, borrow: () => borrow?.() };
+		return { mount, show, borrow: () => borrow?.(), poster: (name: ExerciseName) => cache.get(name) };
 	}
 </script>
 

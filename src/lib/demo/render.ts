@@ -43,12 +43,12 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character) {
 	}
 
 	// Mesh order is stable within one movement, but equipment and body parts differ across lifts.
-	function frame(name: ExerciseName | Pose, time: number, still: boolean) {
+	function frame(name: ExerciseName | Pose) {
 		model.group.clear();
 		const bounds = new T.Box3();
-		const samples = still ? 1 : 8;
+		const samples = 8;
 		for (let i = 0; i < samples; i++) {
-			position(name, still ? time : i / samples);
+			position(name, i / samples);
 			bounds.expandByObject(model.group, true);
 		}
 		const center = bounds.getCenter(v());
@@ -59,12 +59,13 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character) {
 		const projectedHeight = (6 * size.y + elevation * diameter) / Math.hypot(6, elevation);
 		shadow.position.set(center.x, 0, center.z);
 		shadow.scale.set(Math.max(1.24, size.x * 1.45), Math.max(1.07, size.z * 1.4), 1);
-		return { name, still, center, elevation, diameter, projectedHeight };
+		return { name, center, elevation, diameter, projectedHeight };
 	}
 
 	let view: ReturnType<typeof frame> | undefined;
 	let width = 0;
 	let height = 0;
+	let pixelRatio = 0;
 	return {
 		dress(next: Character) {
 			if (next === character) return;
@@ -76,17 +77,21 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character) {
 			view = undefined;
 		},
 		draw(name: ExerciseName | Pose, time: number, angle: number, stillSize?: number) {
-			const w = stillSize ?? canvas.clientWidth;
-			const h = stillSize ?? canvas.clientHeight;
-			const still = stillSize !== undefined;
-			if (width !== w || height !== h || view?.still !== still) {
+			if (view?.name !== name) view = frame(name);
+			const { center, elevation, diameter, projectedHeight } = view;
+			// Fit the still to the same bounds as the player. CSS object-contain
+			// can then reproduce the camera framing at any dialog aspect ratio.
+			const scale = stillSize ? stillSize / Math.max(diameter, projectedHeight) : 0;
+			const w = stillSize ? Math.round(diameter * scale) : canvas.clientWidth;
+			const h = stillSize ? Math.round(projectedHeight * scale) : canvas.clientHeight;
+			const dpr = stillSize ? 1 : Math.min(2, window.devicePixelRatio);
+			if (width !== w || height !== h || pixelRatio !== dpr) {
 				width = w;
 				height = h;
-				renderer.setDrawingBufferSize(width, height, still ? 1 : Math.min(2, window.devicePixelRatio));
+				pixelRatio = dpr;
+				renderer.setDrawingBufferSize(width, height, pixelRatio);
 			}
 			if (!height || !width) return;
-			if (view?.name !== name || still || view.still) view = frame(name, time, still);
-			const { center, elevation, diameter, projectedHeight } = view;
 			const aspect = width / height;
 			const distance = Math.max(projectedHeight, diameter / aspect) * 0.54;
 			camera.top = distance;
@@ -96,7 +101,7 @@ export function createViewer(canvas: HTMLCanvasElement, character: Character) {
 			camera.updateProjectionMatrix();
 			camera.position.set(6 * Math.sin(angle), elevation, 6 * Math.cos(angle)).add(center);
 			camera.lookAt(center);
-			if (!stillSize) position(name, time);
+			position(name, time);
 			renderer.render(scene, camera);
 		},
 		dispose() {

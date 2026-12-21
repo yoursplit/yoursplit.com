@@ -6,7 +6,11 @@
 	import * as Dialog from './ui/dialog/index.ts';
 	import ExercisePlayer from './exercise-player.svelte';
 
-	let { name, children }: { name: ExerciseName; children: Snippet } = $props();
+	let { name, poster, children }: {
+		name: ExerciseName;
+		poster: (name: ExerciseName) => HTMLCanvasElement | undefined;
+		children: Snippet;
+	} = $props();
 	let trigger = $state<HTMLButtonElement | null>(null);
 	let panel = $state<HTMLDivElement | null>(null);
 	let open = $state(false);
@@ -25,12 +29,14 @@
 			return;
 		}
 
-		// Match the square pose inside the player to the thumbnail without
-		// stretching it. The card and controls fade in behind the moving pose.
+		// Both canvases use object-contain. Match the pose itself, including
+		// when a wide exercise is limited by the height of the player.
 		const from = trigger.getBoundingClientRect();
 		const box = panel.getBoundingClientRect();
 		const stage = panel.querySelector('[data-demo-stage]')?.getBoundingClientRect() ?? box;
-		const scale = from.width / Math.min(stage.width, stage.height);
+		const still = poster(name);
+		const fit = (box: DOMRect) => Math.min(box.width / (still?.width ?? 1), box.height / (still?.height ?? 1));
+		const scale = fit(from) / fit(stage);
 		const x = stage.left - box.left + stage.width / 2;
 		const y = stage.top - box.top + stage.height / 2;
 		const dx = from.left + from.width / 2 - box.left - x * scale;
@@ -78,7 +84,7 @@
 		<div class="absolute inset-0 rounded-card bg-popover shadow-overlay"></div>
 		<div data-body class="relative grid max-h-[92svh] gap-4 overflow-y-auto rounded-card p-4 sm:p-6">
 			<Dialog.Title class="pr-8">{name}</Dialog.Title>
-			<ExercisePlayer {name} active={open && settled} poster={trigger?.querySelector<HTMLCanvasElement>('canvas[data-ready]')} />
+			<ExercisePlayer {name} active={open && settled} poster={poster(name)} />
 		</div>
 	</Dialog.Content>
 </Dialog.Root>

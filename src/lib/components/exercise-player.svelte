@@ -10,7 +10,7 @@
 
 	let { name, poster, active = true }: {
 		name: ExerciseName;
-		poster?: HTMLCanvasElement | null;
+		poster?: HTMLCanvasElement;
 		active?: boolean;
 	} = $props();
 	let ready = $state(false);
@@ -55,8 +55,8 @@
 				width={poster.width}
 				height={poster.height}
 				class={[
-					'pointer-events-none absolute inset-0 size-full bg-(--demo-stage) object-contain motion-safe:transition-opacity motion-safe:duration-150',
-					ready && active && 'opacity-0'
+					'pointer-events-none absolute inset-0 size-full bg-(--demo-stage) object-contain',
+					ready && active ? 'opacity-0' : 'motion-safe:transition-opacity motion-safe:duration-150'
 				]}
 				aria-hidden="true"
 				{@attach (canvas) => canvas.getContext('2d')?.drawImage(poster, 0, 0)}

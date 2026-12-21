@@ -63,7 +63,7 @@
 			<canvas
 				width="112"
 				height="112"
-				class="absolute size-full opacity-0 transition-opacity data-ready:opacity-100"
+				class="absolute size-full object-contain opacity-0 transition-opacity data-ready:opacity-100"
 				{@attach thumbnails.show(name)}
 			></canvas>
 		{/if}
@@ -80,7 +80,7 @@
 				onpointerleave={() => (hot = null)}
 			>
 				{#if name}
-					<RoutineDemo {name}>{@render thumbnail(name)}</RoutineDemo>
+					<RoutineDemo {name} poster={thumbnails.poster}>{@render thumbnail(name)}</RoutineDemo>
 				{:else}
 					{@render thumbnail(name)}
 				{/if}
