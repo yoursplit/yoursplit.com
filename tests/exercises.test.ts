@@ -5,11 +5,6 @@ import { exerciseName, exercises, suggestions } from '../src/lib/exercises.ts';
 import { cycleMs, details } from '../src/lib/demo/details.ts';
 import { Model, type Point } from '../src/lib/demo/model.ts';
 import { move } from '../src/lib/demo/move.ts';
-import sheet from '../src/lib/assets/exercises.json' with { type: 'json' };
-
-test('every catalog exercise has a thumbnail', () => {
-	assert.deepEqual(sheet.poses, [...exercises, 'rest']);
-});
 
 test('search suggests partial matches but only a complete name opens a demo', () => {
 	assert.equal(suggestions('squ')[0], 'Squat');

@@ -22,9 +22,9 @@ function floorShadow() {
 }
 
 /** Loaded from the mounted player only. The camera fits the whole rep, so it never tracks the weight. */
-export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName | Pose, character: Character) {
+export function createViewer(canvas: HTMLCanvasElement, character: Character, stillSize?: number) {
 	const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+	if (!stillSize) renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 	const scene = new T.Scene();
 	const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
 	const makeModel = (look: Character) => new Model(look, getComputedStyle(canvas).getPropertyValue('--brand-l').trim());
@@ -37,26 +37,33 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName | Pos
 		scene.add(light);
 	}
 
-	function position(time: number) {
+	function position(name: ExerciseName | Pose, time: number) {
 		model.reset();
 		if (name === 'preview' || name === 'rest' || name === 'celebrate') pose(model, name, time);
 		else move(model, name, time);
 	}
 
-	const bounds = new T.Box3();
-	for (let i = 0; i < 8; i++) {
-		position(i / 8);
-		bounds.expandByObject(model.group, true);
+	// Mesh order is stable within one movement, but equipment and body parts differ across lifts.
+	function frame(name: ExerciseName | Pose, time: number) {
+		model.group.clear();
+		const bounds = new T.Box3();
+		const samples = stillSize ? 1 : 8;
+		for (let i = 0; i < samples; i++) {
+			position(name, stillSize ? time : i / samples);
+			bounds.expandByObject(model.group, true);
+		}
+		const center = bounds.getCenter(v());
+		const size = bounds.getSize(v());
+		const elevation = /Bench Press|Incline .*Press|Incline Curl|Skull Crusher|Fly|Dead Bug|Crunch|Flutter|Hollow|Superman|Twist|Pullover/.test(name) ? 2.6 : 1.19;
+		// Fit the projected diagonal at any rotation without zooming as the user drags.
+		const diameter = Math.hypot(size.x, size.z);
+		const projectedHeight = (6 * size.y + elevation * diameter) / Math.hypot(6, elevation);
+		shadow.position.set(center.x, 0, center.z);
+		shadow.scale.set(Math.max(1.24, size.x * 1.45), Math.max(1.07, size.z * 1.4), 1);
+		return { name, center, elevation, diameter, projectedHeight };
 	}
-	const center = bounds.getCenter(v());
-	const size = bounds.getSize(v());
-	const elevation = /Bench Press|Incline .*Press|Incline Curl|Skull Crusher|Fly|Dead Bug|Crunch|Flutter|Hollow|Superman|Twist|Pullover/.test(name) ? 2.6 : 1.19;
-	// At a low angle the far end of a bench or treadmill also projects above the center.
-	// Fit the projected diagonal at any rotation without zooming as the user drags.
-	const diameter = Math.hypot(size.x, size.z);
-	const projectedHeight = (6 * size.y + elevation * diameter) / Math.hypot(6, elevation);
-	shadow.position.set(center.x, 0, center.z);
-	shadow.scale.set(Math.max(1.24, size.x * 1.45), Math.max(1.07, size.z * 1.4), 1);
+
+	let view: ReturnType<typeof frame> | undefined;
 	let width = 0;
 	let height = 0;
 	return {
@@ -67,14 +74,19 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName | Pos
 			model.dispose();
 			model = makeModel(next);
 			scene.add(model.group);
+			view = undefined;
 		},
-		draw(time: number, angle: number) {
-			if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
-				width = canvas.clientWidth;
-				height = canvas.clientHeight;
+		draw(name: ExerciseName | Pose, time: number, angle: number) {
+			const w = stillSize ?? canvas.clientWidth;
+			const h = stillSize ?? canvas.clientHeight;
+			if (width !== w || height !== h) {
+				width = w;
+				height = h;
 				renderer.setSize(width, height, false);
 			}
 			if (!height || !width) return;
+			if (view?.name !== name || stillSize) view = frame(name, time);
+			const { center, elevation, diameter, projectedHeight } = view;
 			const aspect = width / height;
 			const distance = Math.max(projectedHeight, diameter / aspect) * 0.54;
 			camera.top = distance;
@@ -84,7 +96,7 @@ export function createViewer(canvas: HTMLCanvasElement, name: ExerciseName | Pos
 			camera.updateProjectionMatrix();
 			camera.position.set(6 * Math.sin(angle), elevation, 6 * Math.cos(angle)).add(center);
 			camera.lookAt(center);
-			position(time);
+			if (!stillSize) position(name, time);
 			renderer.render(scene, camera);
 		},
 		dispose() {

@@ -3,14 +3,21 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import DumbbellIcon from '@lucide/svelte/icons/dumbbell';
 	import { WEEKDAYS, dayName, nextTrainingDay, plural, routineTarget, totalSets, trainingDays, type Day } from '#lib/split.ts';
-	import { exerciseName } from '#lib/exercises.ts';
-	import sheet from '#lib/assets/exercises.json';
+	import { exerciseName, type ExerciseName } from '#lib/exercises.ts';
+	import { getMe } from '#lib/account.remote.ts';
+	import { classic } from '#lib/character.ts';
+	import { createThumbnails } from './figure-canvas.svelte';
+	import Avatar from './avatar.svelte';
 	import CharacterPlayer from './character-player.svelte';
 	import ExerciseDemo from './exercise-demo.svelte';
 	import Week from './week.svelte';
 	import { Button } from './ui/button/index.ts';
 
 	let { days }: { days: Day[] } = $props();
+	const me = getMe();
+	const character = $derived(me.current ?? classic);
+	let failed = $state(false);
+	const thumbnails = $derived(createThumbnails(character, () => (failed = true)));
 
 	// A bookmark or follow refreshes the days. Keep the selection when the first day hasn't changed.
 	const first = $derived(Math.max(0, days.findIndex((d) => d.exercises.length)));
@@ -41,24 +48,23 @@
 	{d.exercises.length} {plural(d.exercises.length, 'exercise')} · {totalSets(d)} {plural(totalSets(d), 'set')}
 {/snippet}
 
-{#snippet thumbnail(name: string | undefined)}
-	{const index = $derived(name ? sheet.poses.indexOf(name) : -1)}
+{#snippet thumbnail(name: ExerciseName | 'rest' | undefined)}
 	<span
 		class="relative grid size-[50px] shrink-0 place-items-center overflow-hidden rounded-[14px] md:size-14"
 		style:background={name === 'rest' ? 'var(--character-ground)' : 'var(--demo-stage)'}
 		aria-hidden="true"
 	>
-		{#if index >= 0}
-			<enhanced:img
-				src="../assets/exercises.png"
-				alt=""
-				class="absolute h-auto max-w-none"
-				style:width="{sheet.columns * 100}%"
-				style:left="{-100 * (index % sheet.columns)}%"
-				style:top="{-100 * Math.floor(index / sheet.columns)}%"
-			/>
-		{:else}
+		{#if !name}
 			<DumbbellIcon class="size-5 text-(--figure-ink)" />
+		{:else if failed}
+			<Avatar person={character} />
+		{:else}
+			<canvas
+				width="112"
+				height="112"
+				class="absolute size-full opacity-0 transition-opacity data-ready:opacity-100"
+				{@attach thumbnails.show(name)}
+			></canvas>
 		{/if}
 	</span>
 {/snippet}
@@ -83,6 +89,11 @@
 {/snippet}
 
 <section bind:this={card} aria-label="The week" class="scroll-mt-20 rounded-card bg-card px-3 pt-4 pb-2 shadow-card md:px-6 md:pt-6 md:pb-4">
+	{#if !failed}
+		{#key thumbnails}
+			<canvas hidden data-accent={character.accent} {@attach thumbnails.mount}></canvas>
+		{/key}
+	{/if}
 	<div class="flex items-center justify-between gap-2 px-1">
 		<div class="min-w-0 wrap-anywhere">
 			<h2 class="text-[26px] leading-[1.1] font-semibold tracking-[-0.045em] md:text-3xl">
