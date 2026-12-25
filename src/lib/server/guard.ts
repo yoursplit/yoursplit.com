@@ -9,10 +9,10 @@ import { getRequestEvent } from '$app/server';
  * `{ redirect: false }` and answer 401.
  */
 export function requireUser(options = { redirect: true }) {
-	const { locals } = getRequestEvent();
-	if (!locals.user) {
-		if (options.redirect) redirect(303, '/login');
-		error(401, 'Sign in first');
-	}
-	return locals.user;
+  const { locals } = getRequestEvent();
+  if (!locals.user) {
+    if (options.redirect) redirect(303, '/login');
+    error(401, 'Sign in first');
+  }
+  return locals.user;
 }

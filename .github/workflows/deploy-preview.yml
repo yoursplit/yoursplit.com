@@ -85,4 +85,3 @@ jobs:
 
       # Fails the run if the preview does not answer at the address it was told it has.
       - run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$PREVIEW_URL/login"
-
