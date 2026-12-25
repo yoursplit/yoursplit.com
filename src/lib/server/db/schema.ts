@@ -1,4 +1,15 @@
-import { index, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  index,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import type { Day } from '../../split.ts';
 import { user } from './auth.schema.ts';
 
@@ -7,52 +18,52 @@ export * from './auth.schema.ts';
 
 /** A weekly workout plan, shared at /[username]/[slug]. */
 export const split = pgTable(
-	'split',
-	{
-		id: uuid().primaryKey().defaultRandom(),
-		userId: text()
-			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' }),
-		slug: text().notNull(),
-		name: text().notNull(),
-		/** Seven days, Monday first. The whole week is read, saved and shared as one document. */
-		days: jsonb().$type<Day[]>().notNull(),
-		/** Derived from `days` on save, for the Browse filter. */
-		trainingDays: smallint().notNull(),
-		/** The split this one was forked from, for the credit and the fork count. A fork outlives its original. */
-		forkedFrom: uuid().references((): AnyPgColumn => split.id, { onDelete: 'set null' }),
-		createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-		updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow()
-	},
-	(t) => [unique().on(t.userId, t.slug), index().on(t.forkedFrom)]
+  'split',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    slug: text().notNull(),
+    name: text().notNull(),
+    /** Seven days, Monday first. The whole week is read, saved and shared as one document. */
+    days: jsonb().$type<Day[]>().notNull(),
+    /** Derived from `days` on save, for the Browse filter. */
+    trainingDays: smallint().notNull(),
+    /** The split this one was forked from, for the credit and the fork count. A fork outlives its original. */
+    forkedFrom: uuid().references((): AnyPgColumn => split.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.userId, t.slug), index().on(t.forkedFrom)],
 );
 
 /** The split each user is following: their own or someone else's. It drives Today. */
 export const currentSplit = pgTable(
-	'current_split',
-	{
-		userId: text()
-			.primaryKey()
-			.references(() => user.id, { onDelete: 'cascade' }),
-		splitId: uuid()
-			.notNull()
-			.references(() => split.id, { onDelete: 'cascade' })
-	},
-	// Browse counts and orders by followers.
-	(t) => [index().on(t.splitId)]
+  'current_split',
+  {
+    userId: text()
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    splitId: uuid()
+      .notNull()
+      .references(() => split.id, { onDelete: 'cascade' }),
+  },
+  // Browse counts and orders by followers.
+  (t) => [index().on(t.splitId)],
 );
 
 /** Private bookmarks, independent of the split used for Today. */
 export const savedSplit = pgTable(
-	'saved_split',
-	{
-		userId: text()
-			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' }),
-		splitId: uuid()
-			.notNull()
-			.references(() => split.id, { onDelete: 'cascade' }),
-		savedAt: timestamp({ withTimezone: true }).notNull().defaultNow()
-	},
-	(t) => [primaryKey({ columns: [t.userId, t.splitId] }), index().on(t.splitId)]
+  'saved_split',
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    splitId: uuid()
+      .notNull()
+      .references(() => split.id, { onDelete: 'cascade' }),
+    savedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.splitId] }), index().on(t.splitId)],
 );

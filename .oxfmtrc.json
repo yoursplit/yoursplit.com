@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "sortTailwindcss": {
+    "stylesheet": "./src/routes/layout.css",
+    "functions": ["cn", "tv"]
+  },
+  "ignorePatterns": [".agents/", ".claude/", "drizzle/", "src/lib/server/db/auth.schema.ts"]
+}

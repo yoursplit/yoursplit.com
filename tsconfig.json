@@ -1,24 +1,14 @@
 {
-	"extends": "$app/tsconfig",
-	"compilerOptions": {
-		"strict": true,
-		"types": [
-			"$app/types",
-			"node"
-		]
-	},
-	"include": [
-		"src",
-		"vite.config.ts",
-		"drizzle.config.ts",
-		"cloudflare.config.ts"
-	],
-	"contentMappers": [
-		{
-			"package": "@sveltejs/ts-content-mapper",
-			"include": [
-				"src/**/*"
-			]
-		}
-	]
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["$app/types", "node"]
+  },
+  "include": ["src", "vite.config.ts", "drizzle.config.ts", "cloudflare.config.ts"],
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper",
+      "include": ["src/**/*"]
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 name: Deploy production
 
-# A push to main migrates the production database and deploys the Worker.
+# A push to main is checked, tested and built, then migrates the production database and deploys.
 on:
   push:
     branches: [main]
@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - run: npx cf build
       - run: npm run db:migrate
         env:

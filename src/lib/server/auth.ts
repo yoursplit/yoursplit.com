@@ -1,9 +1,9 @@
 import {
-	ORIGIN,
-	BETTER_AUTH_SECRET,
-	GOOGLE_CLIENT_ID,
-	GOOGLE_CLIENT_SECRET,
-	OAUTH_PROXY_SECRET
+  ORIGIN,
+  BETTER_AUTH_SECRET,
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+  OAUTH_PROXY_SECRET,
 } from '$app/env/private';
 import { dev } from '$app/env';
 import { betterAuth } from 'better-auth/minimal';
@@ -25,54 +25,61 @@ const PRODUCTION = 'https://yoursplit.com';
 const discardIdToken = async () => ({ data: { idToken: null } });
 
 export const auth = betterAuth({
-	baseURL: ORIGIN,
-	secret: BETTER_AUTH_SECRET,
-	disabledPaths: [
-		// Only our own account controls can change the public profile.
-		'/update-user',
-		// Production hands profiles on but never signs anyone in from one, so the shared secret
-		// is no way into production.
-		...(ORIGIN === PRODUCTION ? ['/callback/google/oauth-proxy', '/oauth-proxy-callback'] : [])
-	],
-	database: drizzleAdapter(db, { provider: 'pg' }),
-	socialProviders: {
-		google: {
-			clientId: GOOGLE_CLIENT_ID,
-			clientSecret: GOOGLE_CLIENT_SECRET,
-			prompt: 'select_account',
-			mapProfileToUser: () => ({ image: undefined })
-		}
-	},
-	// Google is the only way in. Email and password exists in dev alone, for /dev/login.
-	emailAndPassword: { enabled: dev },
-	user: {
-		additionalFields: {
-			// `input: false`: only our own account form writes these. The default only satisfies
-			// `required`; the hook below replaces it before the row is written.
-			username: { type: 'string', unique: true, input: false, defaultValue: () => crypto.randomUUID() },
-			accent: { type: [...ACCENTS], input: false, defaultValue: classic.accent },
-			headwear: { type: [...HEADWEAR], input: false, defaultValue: classic.headwear },
-			eyes: { type: [...EYES], input: false, defaultValue: classic.eyes },
-			glasses: { type: 'boolean', input: false, defaultValue: classic.glasses },
-			wristbands: { type: 'boolean', input: false, defaultValue: classic.wristbands },
-			shoes: { type: [...SHOES], input: false, defaultValue: classic.shoes }
-		}
-	},
-	databaseHooks: {
-		account: {
-			create: { before: discardIdToken },
-			update: { before: discardIdToken }
-		},
-		user: {
-			create: {
-				before: async (user) => ({ data: { ...user, image: null, username: await pickUsername(user.name, user.email) } })
-			}
-		}
-	},
-	plugins: [
-		...(OAUTH_PROXY_SECRET
-			? [oAuthProxy({ productionURL: PRODUCTION, secret: OAUTH_PROXY_SECRET })]
-			: []),
-		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
-	]
+  baseURL: ORIGIN,
+  secret: BETTER_AUTH_SECRET,
+  disabledPaths: [
+    // Only our own account controls can change the public profile.
+    '/update-user',
+    // Production hands profiles on but never signs anyone in from one, so the shared secret
+    // is no way into production.
+    ...(ORIGIN === PRODUCTION ? ['/callback/google/oauth-proxy', '/oauth-proxy-callback'] : []),
+  ],
+  database: drizzleAdapter(db, { provider: 'pg' }),
+  socialProviders: {
+    google: {
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+      prompt: 'select_account',
+      mapProfileToUser: () => ({ image: undefined }),
+    },
+  },
+  // Google is the only way in. Email and password exists in dev alone, for /dev/login.
+  emailAndPassword: { enabled: dev },
+  user: {
+    additionalFields: {
+      // `input: false`: only our own account form writes these. The default only satisfies
+      // `required`; the hook below replaces it before the row is written.
+      username: {
+        type: 'string',
+        unique: true,
+        input: false,
+        defaultValue: () => crypto.randomUUID(),
+      },
+      accent: { type: [...ACCENTS], input: false, defaultValue: classic.accent },
+      headwear: { type: [...HEADWEAR], input: false, defaultValue: classic.headwear },
+      eyes: { type: [...EYES], input: false, defaultValue: classic.eyes },
+      glasses: { type: 'boolean', input: false, defaultValue: classic.glasses },
+      wristbands: { type: 'boolean', input: false, defaultValue: classic.wristbands },
+      shoes: { type: [...SHOES], input: false, defaultValue: classic.shoes },
+    },
+  },
+  databaseHooks: {
+    account: {
+      create: { before: discardIdToken },
+      update: { before: discardIdToken },
+    },
+    user: {
+      create: {
+        before: async (user) => ({
+          data: { ...user, image: null, username: await pickUsername(user.name, user.email) },
+        }),
+      },
+    },
+  },
+  plugins: [
+    ...(OAUTH_PROXY_SECRET
+      ? [oAuthProxy({ productionURL: PRODUCTION, secret: OAUTH_PROXY_SECRET })]
+      : []),
+    sveltekitCookies(getRequestEvent), // make sure this is the last plugin in the array
+  ],
 });
