@@ -13,6 +13,8 @@ Build your weekly workout split and share it with a link.
 - **[Drizzle ORM](https://orm.drizzle.team)** - database queries and migrations
 - **[Neon](https://neon.com)** - serverless Postgres
 - **[Cloudflare Workers](https://workers.cloudflare.com)** - hosting
+- **[Oxlint](https://oxc.rs/docs/guide/usage/linter)** and **[Oxfmt](https://oxc.rs/docs/guide/usage/formatter)** - linting and formatting
+- **[Vitest](https://vitest.dev)** - tests
 
 ## Getting Started
 
@@ -41,6 +43,17 @@ You do not need Google credentials to work on the app. In development, opening `
 
 `npm run dev` runs the app in Node. To run the built app the way it is deployed, in Cloudflare's local Workers runtime, use `npm run build` and then `npm run preview`.
 
+## Checking your changes
+
+```sh
+npm run format # format every file
+npm run lint   # look for mistakes
+npm run check  # check types and Svelte components
+npm test       # run the tests, again on every change
+```
+
+Every pull request has to pass all four. Tests sit next to the code they cover, as `src/**/*.test.ts`.
+
 ## Saved splits
 
 Sign in and tap **Save** on any split. Open **Saved** to see your private list, newest first. Each bookmark opens the creator's latest version. Tap **Saved** on the split to remove it from your list.
@@ -67,8 +80,6 @@ In the split editor, select the unit beside an exercise's target to switch betwe
 
 Tap **Start** on a timed set to count down. You can pause, resume or tap **Done** to finish the set early. At zero the set completes and the usual rest begins if more sets remain. Each timed set starts manually.
 
-Run `node --test tests/*.test.ts` on Node 24 or newer to check the catalog, animation loops, targets and workout timers.
-
 ## Changing the Database
 
 The schema lives in `src/lib/server/db/schema.ts`. Change it, then generate a migration, commit it and apply it:
@@ -88,11 +99,11 @@ Three workflows do the work:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `Deploy production` | A push to `main` | Applies new database migrations to production, then deploys. |
-| `Deploy preview` | A pull request is opened or updated | Checks and builds it. A pull request from a branch of this repository also gets a [preview](https://developers.cloudflare.com/workers/previews/): its own copy of the Worker on its own [Neon branch](https://neon.com/docs/guides/branching-github-actions), copied from production, with the pull request's migrations applied. GitHub shows it on the pull request as a deployment, with a link. |
+| `Deploy production` | A push to `main` | Checks, tests and builds it, applies new database migrations to production, then deploys. |
+| `Deploy preview` | A pull request is opened or updated | Checks formatting, lints, checks types, tests and builds it. A pull request from a branch of this repository also gets a [preview](https://developers.cloudflare.com/workers/previews/): its own copy of the Worker on its own [Neon branch](https://neon.com/docs/guides/branching-github-actions), copied from production, with the pull request's migrations applied. GitHub shows it on the pull request as a deployment, with a link. |
 | `Cleanup preview` | A pull request is closed | Deletes its preview and its database branch. |
 
-A pull request from a fork is checked and built but gets no preview, because it gets no secrets. Google only redirects to the production address, so a preview signs in through production with Better Auth's [OAuth proxy](https://www.better-auth.com/docs/plugins/oauth-proxy): production takes Google's answer and hands the profile to the preview, encrypted with a secret the two share.
+A pull request from a fork is checked, tested and built but gets no preview, because it gets no secrets. Google only redirects to the production address, so a preview signs in through production with Better Auth's [OAuth proxy](https://www.better-auth.com/docs/plugins/oauth-proxy): production takes Google's answer and hands the profile to the preview, encrypted with a secret the two share.
 
 They need this in the repository settings:
 

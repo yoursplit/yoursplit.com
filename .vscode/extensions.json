@@ -1,6 +1,7 @@
 {
 	"recommendations": [
 		"svelte.svelte-vscode",
+		"oxc.oxc-vscode",
 		"bradlc.vscode-tailwindcss"
 	]
 }

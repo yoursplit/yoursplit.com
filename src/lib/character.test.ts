@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import { expect, test } from 'vitest';
 import { Box3 } from 'three';
-import { classic, EYES, HEADWEAR, SHOES } from '../src/lib/character.ts';
-import { Model } from '../src/lib/demo/model.ts';
-import { move } from '../src/lib/demo/move.ts';
-import { pose } from '../src/lib/demo/pose.ts';
+import { classic, EYES, HEADWEAR, SHOES } from './character.ts';
+import { Model } from './demo/model.ts';
+import { move } from './demo/move.ts';
+import { pose } from './demo/pose.ts';
 
 test('dressing the figure keeps the same exercise motion and reuses its parts', () => {
 	const original = new Model();
@@ -24,8 +23,8 @@ test('dressing the figure keeps the same exercise motion and reuses its parts', 
 				model.reset();
 				move(model, 'Squat', time);
 				count ||= model.group.children.length;
-				assert.equal(model.group.children.length, count);
-				assert.deepEqual(model.group.getObjectByName('head')!.position, heads[index]);
+				expect(model.group.children.length).toBe(count);
+				expect(model.group.getObjectByName('head')!.position).toStrictEqual(heads[index]);
 			}
 			model.dispose();
 		}
@@ -42,7 +41,7 @@ test('rest stays grounded and the victory jump lands on both feet in every shoe 
 				pose(model, name, time);
 				const bottom = bounds.setFromObject(model.group, true).min.y;
 				const airborne = name === 'celebrate' && time === 0.42;
-				assert.ok(airborne ? bottom > 0.19 : Math.abs(bottom) < 0.005, name);
+				expect(airborne ? bottom > 0.19 : Math.abs(bottom) < 0.005, name).toBe(true);
 			}
 			model.dispose();
 		}

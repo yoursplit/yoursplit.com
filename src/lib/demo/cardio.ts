@@ -1,4 +1,4 @@
-import { add, along, bend, mix, sides, v, x, y, z, type Model, type Point } from './model.ts';
+import { add, along, bend, mix, sides, v, x, z, type Model, type Point } from './model.ts';
 
 const { cos, sin, PI, sqrt } = Math;
 const turn = 2 * PI;

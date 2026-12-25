@@ -16,6 +16,14 @@ Most of this tech stack had a recent major version, so your training data is lik
 - Use the **shadcn-svelte** skill whenever you add or change UI. The component source lives in `src/lib/components/ui` and is ours to change: add components with the CLI as needed and edit existing ones freely.
 - If a skill is missing, say so in your reply and ask the user to install it.
 
+## Checks
+
+- Before you finish, run `npm run format`, `npm run lint`, `npm run check` and `npm test -- --run`. CI runs the same checks on every pull request.
+- Oxfmt owns the formatting, so do not format by hand. Run it after adding a component with the shadcn-svelte CLI, which writes its own style.
+- Oxlint reads only the scripts of a `.svelte` file; `npm run check` covers the markup.
+- Tests use Vitest in Node and sit next to the code they cover, as `src/**/*.test.ts`. Each one needs at least one `expect`.
+- Keep the config close to the defaults. Generated and vendored files are listed in `ignorePatterns`.
+
 ## Design
 
 - All design tokens live in `src/routes/layout.css`. Do not hard-code a colour in a component; add a token, with a light and a dark value, if one is missing. Drawings that are the same in both themes (the landing's phone, the Google mark) are the exception.
@@ -53,7 +61,7 @@ Most of this tech stack had a recent major version, so your training data is lik
 ## Deployment
 
 - The app runs on Cloudflare Workers through `@sveltejs/adapter-cloudflare`. The Worker is described in `cloudflare.config.ts` and managed with the Cloudflare CLI, `cf`. There is no Wrangler config: do not add one.
-- Three workflows in `.github/workflows`: `deploy-production.yml` migrates the production database and deploys on every push to `main`, so whatever lands on `main` goes live. `deploy-preview.yml` checks and builds every pull request and gives one from this repository a preview Worker on its own Neon branch, copied from production. `cleanup-preview.yml` deletes both when the pull request closes.
+- Three workflows in `.github/workflows`: `deploy-production.yml` checks, tests and builds, then migrates the production database and deploys, on every push to `main`, so whatever lands on `main` goes live. `deploy-preview.yml` checks formatting, lints, checks types, tests and builds every pull request and gives one from this repository a preview Worker on its own Neon branch, copied from production. `cleanup-preview.yml` deletes both when the pull request closes.
 - A migration is applied before the code that needs it is deployed, and a preview database starts as a copy of production. Write migrations that the code already running can live with.
 - An environment variable is declared in three places: `src/env.ts`, `cloudflare.config.ts` and `.env.example`. The Cloudflare one is not optional: a Worker is only given the variables listed there. Its production value is a secret on the Worker. A build has no secrets, which is why `src/env.ts` gives each one a stand-in while building.
 - Server code runs in a Worker: no file system, and nothing random, timed or fetched while a module loads. Do that work inside a function. `npm run build` then `npm run preview` runs the built Worker locally and shows such mistakes.

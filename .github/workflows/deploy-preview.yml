@@ -1,6 +1,6 @@
 name: Deploy preview
 
-# Every pull request is checked and built. One from a branch of this repository also gets a
+# Every pull request is checked, tested and built. One from a branch of this repository also gets a
 # preview: its own copy of the Worker, on its own branch of the database.
 on:
   pull_request:
@@ -30,7 +30,10 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run check
+      - run: npm test
       - run: npx cf build
       - run: npx cf deploy --prebuilt --dry-run
 
